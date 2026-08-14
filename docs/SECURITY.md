@@ -1,0 +1,15 @@
+# Security Threat Model
+
+| Class | Asset / attacker / attack | Impact | Detection | Mitigation | Residual risk |
+|---|---|---|---|---|---|
+| Infrastructure | credentials/data; outsider; injection or secret theft | compromise | audit/anomaly logs | least privilege, validation, encryption, rotation | zero-days/insiders |
+| Epistemic | evidence/provenance; contributor; fabrication, citation laundering, copied sources | false confidence | source reachability, hashes, dependence analysis | immutable originals, independent review, provenance [W3C-PROV-O-2013] | sophisticated fraud |
+| Economic | rewards; Sybil/colluding validators; fake novelty, bribery, wash activity | fund loss/capture | graph and market anomaly tests | identity cost, random assignment, caps, delays, slashing only with due process [DOUCEUR-2002] | cartel adaptation |
+| AI | retrieval/model; hostile source; prompt injection, poisoning, fake citations | unsafe proposals | canaries, citation checks, eval drift | isolate untrusted content, tool allowlists, deterministic checks, human review | novel attacks |
+| Governance | protocol/treasury; whale or expert cartel; capture/emergency abuse | illegitimate changes | concentration and conflict reports | scoped powers, timelocks, appeals, transparent provenance | apathy/coercion |
+
+Threat reviews identify trust boundary, asset, attacker capability, abuse case, control owner, evidence, and residual risk. High-risk evidence requires chain-of-custody, malware scanning, rights/privacy review, and non-executable rendering. Redaction creates a traceable tombstone; it does not silently rewrite history.
+
+Security tests include authorization matrices, injection/property tests, malicious files, prompt-injection corpora, provenance tampering, collusion simulations, compromised reviewer accounts, replay/idempotency, backup restoration, and incident drills.
+
+See [AI](AI_ARCHITECTURE.md), [Validation](VALIDATION.md), and [Tokenomics](TOKENOMICS.md).

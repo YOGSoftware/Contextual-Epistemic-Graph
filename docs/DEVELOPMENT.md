@@ -1,0 +1,11 @@
+# Development Guide
+
+Project status is specification-only. When implementation begins, record exact setup commands in the chosen package manager; do not fabricate them now.
+
+Work in one owned module. Read root/local `AGENTS.md`, Module Map, linked designs, dependency interfaces, and relevant ADRs. Use short branches, focused commits, typed public boundaries, and review for contract changes. Never mix formatting or unrelated redesign with a module change.
+
+Tests progress from unit and property tests to cross-module contract, adversarial, benchmark, migration, and reproducibility tests. CI should run formatting, lint, type checking, unit/contract tests, citation-link checks, and benchmark smoke tests. Semantic benchmarks publish dataset/version/license, split method, baseline, metric, confidence interval, and failure analysis.
+
+Production modules must not silently depend on notebooks or exploratory research code. Experiments live under `research/`, record hypothesis/method/data/seed/environment/results/limitations, and graduate only after reproducibility, license/security review, stable interface design, tests, benchmark evidence, documentation, and an ADR where architecture changes.
+
+Cross-module contract changes begin with a conflict note and impact review. New research claims cite [References](REFERENCES.md). “Unknown” and rejected hypotheses are legitimate results.
