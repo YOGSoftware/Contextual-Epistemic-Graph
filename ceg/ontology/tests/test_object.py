@@ -9,6 +9,7 @@ from core import (
     MalformedInputError,
     MissingProvenanceError,
     ProvenanceRef,
+    ResourceLimitError,
     Version,
 )
 
@@ -101,3 +102,7 @@ class TestUncertainty:
     def test_non_string_reason_rejected(self):
         with pytest.raises(MalformedInputError):
             Uncertainty(123)  # type: ignore[arg-type]
+
+    def test_reason_is_bounded(self):
+        with pytest.raises(ResourceLimitError):
+            Uncertainty("x" * 1_025)

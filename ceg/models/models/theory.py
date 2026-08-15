@@ -37,9 +37,7 @@ class Theory(Model):
             )
         for principle in self.principles:
             if principle == "":
-                raise MalformedInputError(
-                    "Theory.principles must be non-empty str"
-                )
+                raise MalformedInputError("Theory.principles must be non-empty str")
             if len(principle) > MAX_TEXT_LENGTH:
                 raise ResourceLimitError(
                     f"Theory principle exceeds {MAX_TEXT_LENGTH} chars"

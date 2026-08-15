@@ -2,7 +2,7 @@
 
 An :class:`AgentRef` is an identified, versioned, provenance-bearing record of
 an agent responsible for an activity or attributed with an entity. It carries
-a stable :class:`Id` of kind ENTITY for the record itself, and an ``agent``
+a stable :class:`Id` of kind AGENT for the record itself, and an ``agent``
 reference that must be a core :class:`Id` of kind AGENT. An optional
 ``label`` names the agent in human-readable form.
 """

@@ -41,6 +41,7 @@ STDLIB = {
     "dataclasses",
     "datetime",
     "enum",
+    "hashlib",
     "typing",
     "math",
     "time",

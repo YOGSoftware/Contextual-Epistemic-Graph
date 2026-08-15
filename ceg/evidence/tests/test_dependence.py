@@ -6,6 +6,8 @@ deterministic result identity, dependency-boundary and adversarial inputs
 invariants of :class:`DependenceAssessment`.
 """
 
+from dataclasses import replace
+
 import pytest
 from conftest import (
     activity,
@@ -44,6 +46,7 @@ def make_evidence(eid, src, copies=None, provenance="ev-p"):
         version=Version(1, 0, 0),
         provenance=prov(provenance),
         observation=observation("o1"),
+        observation_version=Version(1),
         claim=claim("c1"),
         link=link(eid, source(src), copies=copies),
         label="evidence item",
@@ -124,6 +127,20 @@ class TestDependenceIdentity:
         res2 = assess_dependence((a, b), make_activity(activity("a2"), prov("ap2")))
         assert res1.id != res2.id
 
+    def test_result_exposes_item_versions_and_binds_activity_version(self):
+        a = make_evidence(evidence_id("a"), "s1")
+        first_activity = make_activity(activity("a1"), prov("ap"))
+        revised_activity = EvidenceActivity(
+            id=first_activity.id,
+            version=Version(2),
+            provenance=first_activity.provenance,
+            method="ceg.evidence.dependence-v2",
+        )
+        first = assess_dependence((a,), first_activity)
+        revised = assess_dependence((a,), revised_activity)
+        assert first.item_versions == (a.version,)
+        assert first.id != revised.id
+
     def test_result_identity_binds_item_versions(self):
         a = make_evidence(evidence_id("a"), "s1")
         b = make_evidence(evidence_id("b"), "s1")
@@ -133,6 +150,7 @@ class TestDependenceIdentity:
             version=Version(2, 0, 0),
             provenance=prov("ev-p"),
             observation=observation("o1"),
+            observation_version=Version(1),
             claim=claim("c1"),
             link=link(evidence_id("a"), source("s1")),
             label="evidence item",
@@ -182,6 +200,7 @@ class TestDependenceAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("ap"),
                 items=(evidence_id("a"),),
+                item_versions=(Version(1, 0, 0),),
                 relation=DependenceRelation.INDEPENDENT,
                 activity=activity("a1"),
                 method="m",
@@ -194,6 +213,7 @@ class TestDependenceAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("ap"),
                 items=(claim("c1"),),
+                item_versions=(Version(1, 0, 0),),
                 relation=DependenceRelation.INDEPENDENT,
                 activity=activity("a1"),
                 method="m",
@@ -206,6 +226,7 @@ class TestDependenceAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("ap"),
                 items=(evidence_id("a"),),
+                item_versions=(Version(1, 0, 0),),
                 relation=DependenceRelation.DEPENDENT,
                 dependent=(source("s1"),),
                 activity=activity("a1"),
@@ -219,6 +240,7 @@ class TestDependenceAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("ap"),
                 items=(evidence_id("a"),),
+                item_versions=(Version(1, 0, 0),),
                 relation=DependenceRelation.DEPENDENT,
                 sources=(evidence_id("a"),),
                 activity=activity("a1"),
@@ -232,6 +254,7 @@ class TestDependenceAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("ap"),
                 items=(evidence_id("a"),),
+                item_versions=(Version(1, 0, 0),),
                 relation="independent",  # type: ignore[arg-type]
                 activity=activity("a1"),
                 method="m",
@@ -244,6 +267,7 @@ class TestDependenceAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("ap"),
                 items=(evidence_id("a"),),
+                item_versions=(Version(1, 0, 0),),
                 relation=DependenceRelation.INDEPENDENT,
                 activity=claim("c1"),
                 method="m",
@@ -255,6 +279,7 @@ class TestDependenceAssessmentValueInvariants:
             "version": Version(1, 0, 0),
             "provenance": prov("ap"),
             "items": (evidence_id("a"),),
+            "item_versions": (Version(1, 0, 0),),
             "relation": DependenceRelation.INDEPENDENT,
             "activity": activity("a1"),
         }
@@ -276,12 +301,14 @@ class TestDependenceAssessmentValueInvariants:
             DependenceAssessment(
                 **base,
                 items=(evidence_id("a"),),
+                item_versions=(Version(1, 0, 0),),
                 dependent=tuple(evidence_id(f"d{i}") for i in range(1025)),
             )
         with pytest.raises(ResourceLimitError):
             DependenceAssessment(
                 **base,
                 items=(evidence_id("a"),),
+                item_versions=(Version(1, 0, 0),),
                 sources=tuple(source(f"s{i}") for i in range(1025)),
             )
 
@@ -291,9 +318,23 @@ class TestDependenceAssessmentValueInvariants:
             version=Version(1, 0, 0),
             provenance=prov("ap"),
             items=(),
+            item_versions=(),
             relation=DependenceRelation.UNDERSPECIFIED,
             activity=activity("a1"),
             method="m",
             uncertainty=Uncertainty("no items"),
         )
         assert res.uncertainty is not None
+
+    def test_relation_details_cannot_contradict(self):
+        independent = assess_dependence(
+            (e("a"),), make_activity(activity("a1"), prov("ap"))
+        )
+        with pytest.raises(MalformedInputError, match="requires dependent"):
+            replace(independent, relation=DependenceRelation.DEPENDENT)
+        with pytest.raises(MalformedInputError, match="subset"):
+            replace(
+                independent,
+                relation=DependenceRelation.DEPENDENT,
+                dependent=(evidence_id("outside"),),
+            )

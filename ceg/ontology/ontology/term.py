@@ -17,11 +17,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from core import IdKind, MalformedInputError
+from core import IdKind, MalformedInputError, ResourceLimitError
 
 from .object import OntologyObject
 
 __all__ = ["Term", "TermKind", "TermStatus"]
+
+MAX_TEXT_LENGTH = 1_024
 
 
 class TermKind(Enum):
@@ -62,10 +64,14 @@ class Term(OntologyObject):
             raise MalformedInputError(
                 f"Term.label must be a non-empty str, got {self.label!r}"
             )
+        if len(self.label) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(f"Term.label exceeds {MAX_TEXT_LENGTH} chars")
         if self.definition is not None and not isinstance(self.definition, str):
             raise MalformedInputError(
                 f"Term.definition must be str or None, got {self.definition!r}"
             )
+        if self.definition is not None and len(self.definition) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(f"Term.definition exceeds {MAX_TEXT_LENGTH} chars")
         if not isinstance(self.term_kind, TermKind):
             raise MalformedInputError(
                 f"Term.term_kind must be a TermKind, got {self.term_kind!r}"

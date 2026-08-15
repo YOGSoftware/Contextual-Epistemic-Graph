@@ -10,8 +10,9 @@ index queries return reproducible projections over the appended records.
 
 from typing import Protocol
 
-from core import Id
+from core import Id, Version
 
+from .assumption import Assumption
 from .model import Model
 from .theory import Theory
 
@@ -26,13 +27,21 @@ class ModelStore(Protocol):
     keep derived index results reproducible from the appended records.
     """
 
+    def append_assumption(self, assumption: Assumption) -> Assumption: ...
+
     def append_model(self, model: Model) -> Model: ...
 
     def append_theory(self, theory: Theory) -> Theory: ...
 
-    def model(self, id: Id) -> Model | None: ...
+    def assumption(
+        self, id: Id, version: Version | None = None
+    ) -> Assumption | None: ...
 
-    def theory(self, id: Id) -> Theory | None: ...
+    def model(self, id: Id, version: Version | None = None) -> Model | None: ...
+
+    def theory(self, id: Id, version: Version | None = None) -> Theory | None: ...
+
+    def assumptions(self) -> tuple[Assumption, ...]: ...
 
     def models(self) -> tuple[Model, ...]: ...
 

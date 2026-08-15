@@ -95,7 +95,7 @@ identity, version, provenance, timestamp, and optional uncertainty.
   on both sides, or an empty-dimension context, yields `UNDERSPECIFIED` — never
   a truth verdict ("unknown is valid"). `CONTEXT_MISMATCH` requires *every*
   differing shared axis to be interpretable (`all(...)` aggregation).
-- **Auditable result identity**: the result ID binds the activity and both
+- **Auditable result identity**: the result ID binds the activity ID/version and both
   compared context kinds, IDs, and versions via a bounded stable sha256 digest,
   so distinct revisions/comparisons never collapse and long context IDs cannot
   overflow the core ID length limit (DoS guard).
@@ -142,13 +142,13 @@ MYPYPATH=../core .venv/bin/python -m mypy --cache-dir=/tmp/ceg-context-mypy cont
 .venv/bin/python -m ruff format --check --no-cache context/ tests/
 ```
 
-(No context-specific script exists in `scripts/`; `verify_core_ontology.sh`
-covers core+ontology only. The context gates above mirror that pattern using the
-module's local `.venv`.)
+The repository runner `scripts/verify_core_ontology.sh` now executes these
+context gates plus every other completed module and the six-module integration
+contract.
 
 ## Verification Results
 
-- `pytest`: **62 passed** after the ADR 0009 migration (unit, invariant, edge, failure/adversarial,
+- `pytest`: **64 passed** after the integration audit (unit, invariant, edge, failure/adversarial,
   dependency-boundary, core-integration).
 - `mypy`: **Success: no issues found in 15 source files**.
 - `ruff check`: **All checks passed** (12 issues fixed: unused imports F401,
@@ -204,8 +204,8 @@ Per `ceg/context/AGENTS.md` Definition of Done:
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Owned behavior works through public contracts | PASS | All domain objects exported via `__init__.py` `__all__`; `compare_contexts` returns `CompatibilityResult`; 62 tests pass |
-| Tests and benchmark gates pass | PASS (tests) / NOT IMPLEMENTED (benchmark) | 62 tests green (unit/invariant/edge/failure/adversarial/dependency-boundary/core-integration); no context benchmark exists — deferred staged work per Milestones 5 / Open Decisions |
+| Owned behavior works through public contracts | PASS | All domain objects exported via `__init__.py` `__all__`; `compare_contexts` returns `CompatibilityResult`; 64 tests pass |
+| Tests and benchmark gates pass | PASS (tests) / NOT IMPLEMENTED (benchmark) | 64 tests green (unit/invariant/edge/failure/adversarial/dependency-boundary/core-integration); no context benchmark exists — deferred staged work per Milestones 5 / Open Decisions |
 | Provenance/failures are visible | PASS | `ContextObject` requires `ProvenanceRef` (`MissingProvenanceError`); typed failures `MalformedInputError`/`ResourceLimitError`; `Uncertainty` on abstention; activity carries method/version/provenance/time |
 | docs/ADR are current | PASS | `docs/adr/0002` (claims/context separation) consistent; `docs/adr/0008` records the comparison baseline |
 | No forbidden dependency or cross-module redesign | PASS | `test_dependencies.py` import scan green; only core + ontology + stdlib imported; no downstream/economics/storage |

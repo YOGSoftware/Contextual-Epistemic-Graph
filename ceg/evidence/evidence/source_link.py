@@ -10,14 +10,15 @@ A link is a semantic edge, not an identity-bearing record: it inherits the
 provenance/version of the :class:`Evidence` that embeds it (the same pattern as
 context's nested ``Dimension``). ``item`` must be an EVIDENCE-kind ``Id``,
 ``source`` a SOURCE-kind ``Id``, and ``copies`` (when present) an EVIDENCE-kind
-``Id`` distinct from ``item``.
+``Id`` distinct from ``item`` with a required ``copies_version`` identifying
+the exact copied revision.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core import Id, IdKind, MalformedInputError
+from core import Id, IdKind, MalformedInputError, Version
 
 __all__ = ["SourceLink"]
 
@@ -27,6 +28,7 @@ class SourceLink:
     item: Id
     source: Id
     copies: Id | None = None
+    copies_version: Version | None = None
 
     def __post_init__(self) -> None:
         for name, expected in (
@@ -57,3 +59,11 @@ class SourceLink:
                 raise MalformedInputError(
                     "SourceLink.copies must name a distinct evidence item"
                 )
+            if not isinstance(self.copies_version, Version):
+                raise MalformedInputError(
+                    "SourceLink.copies_version must be a Version when copies is set"
+                )
+        elif self.copies_version is not None:
+            raise MalformedInputError(
+                "SourceLink.copies_version requires a copied evidence item"
+            )

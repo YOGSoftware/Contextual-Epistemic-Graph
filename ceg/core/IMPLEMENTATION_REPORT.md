@@ -88,7 +88,9 @@ Setup: `python3 -m venv .venv && .venv/bin/python -m pip install pytest mypy ruf
 ## Deferred Work
 
 - Benchmark fixtures from `docs/EXAMPLES.md` (executable fixtures are a future milestone; the classifications and value types they exercise are implemented).
-- Cross-module contract tests and integration tests for downstream consumers (they do not exist yet — repo is specification-only).
+- Further downstream contract tests as unfinished consumers are implemented;
+  the current six-module integration suite exercises core identity, version,
+  provenance, error, context, evidence, and models boundaries.
 
 ## Contract Changes
 
@@ -108,7 +110,7 @@ modules away from overloaded `ENTITY`/`CONTEXT` activity and result IDs.
 |---|---|---|
 | Owned behavior works through public contracts | PASS | pytest 68/68; value types construct and validate through public interfaces |
 | Typed interfaces | PASS | mypy clean; frozen dataclasses + enums + generic `Versioned[T]` |
-| Tests at appropriate level | PASS | 67 tests across ids/version/epistemic/relations/errors incl. adversarial/security |
+| Tests at appropriate level | PASS | 68 tests across ids/version/epistemic/relations/errors incl. adversarial/security |
 | Invariants preserved (identity, uncertainty, provenance, unknown valid) | PASS | identity-preserving Ids; `UnresolvedState`/`TruthValue.UNKNOWN` valid; provenance required; probability never truth |
 | Failure modes produce typed failure or abstention | PASS | `CoreError` hierarchy + `UnresolvedState` abstention; tests for each |
 | Provenance and failure semantics covered | PASS | `ProvenanceRef` + `MissingProvenanceError`; tests |

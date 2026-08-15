@@ -23,10 +23,11 @@ CEG ontology validation uses three distinct immutable inputs:
 - `ValidationActivity`: an identified method execution with method version,
   activity provenance, and timestamp.
 
-`ValidationResult` preserves all three identities, the subject version and
-context, and the activity audit envelope. Result identity is derived from the
-caller-supplied activity identity. Activity provenance must differ from shape
-provenance. Violations are `ConstraintViolation` records with canonical
+`ValidationResult` preserves all three identities, the shape and subject
+versions, context, and the activity audit envelope. Result identity binds the
+activity identity/version and shape/subject identities/versions. Activity
+provenance must differ from both shape and subject provenance. Violations are
+`ConstraintViolation` records with canonical
 property identity, constraint index, and `ViolationCode`; human-readable
 messages are not machine contracts.
 

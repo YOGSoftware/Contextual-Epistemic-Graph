@@ -21,12 +21,15 @@ from .entity import ProvenanceEntity
 from .ports import LineageStore
 from .record import ProvenanceRecord
 from .reference import InMemoryLineageStore
+from .revision import ActivityRevisionRef, EntityRevisionRef
 from .uncertainty import Uncertainty
 
 __all__ = [
     "Activity",
+    "ActivityRevisionRef",
     "AgentRef",
     "Derivation",
+    "EntityRevisionRef",
     "InMemoryLineageStore",
     "LineageStore",
     "ProvenanceAnchor",

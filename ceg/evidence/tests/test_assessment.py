@@ -40,6 +40,7 @@ def make_evidence(direction=None):
         version=Version(1, 0, 0),
         provenance=prov("ev-p"),
         observation=observation("o1"),
+        observation_version=Version(1),
         claim=claim("c1"),
         link=link(eid, source("s1")),
         label="evidence item",
@@ -107,6 +108,20 @@ class TestEvidenceAssessment:
         res2 = assess_evidence(ev, make_activity(activity("a2"), prov("a-p2")))
         assert res1.id != res2.id
 
+    def test_result_exposes_evidence_version_and_binds_activity_version(self):
+        ev = make_evidence()
+        first_activity = make_activity(activity("a1"), prov("a-p"))
+        revised_activity = EvidenceActivity(
+            id=first_activity.id,
+            version=Version(2),
+            provenance=first_activity.provenance,
+            method="ceg.evidence.bearing-v2",
+        )
+        first = assess_evidence(ev, first_activity)
+        revised = assess_evidence(ev, revised_activity)
+        assert first.evidence_version == ev.version
+        assert first.id != revised.id
+
     def test_wrong_argument_types_rejected(self):
         act = make_activity(activity("a1"), prov("a-p"))
         with pytest.raises(MalformedInputError):
@@ -129,6 +144,7 @@ class TestAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("a-p"),
                 evidence=evidence_id("e1"),
+                evidence_version=Version(1, 0, 0),
                 claim=claim("c1"),
                 bearing=EvidenceBearing.SUPPORT,
                 activity=activity("a1"),
@@ -142,6 +158,7 @@ class TestAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("a-p"),
                 evidence=claim("c1"),
+                evidence_version=Version(1, 0, 0),
                 claim=claim("c1"),
                 bearing=EvidenceBearing.SUPPORT,
                 activity=activity("a1"),
@@ -153,6 +170,7 @@ class TestAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("a-p"),
                 evidence=evidence_id("e1"),
+                evidence_version=Version(1, 0, 0),
                 claim=evidence_id("e1"),
                 bearing=EvidenceBearing.SUPPORT,
                 activity=activity("a1"),
@@ -166,6 +184,7 @@ class TestAssessmentValueInvariants:
                 version=Version(1, 0, 0),
                 provenance=prov("a-p"),
                 evidence=evidence_id("e1"),
+                evidence_version=Version(1, 0, 0),
                 claim=claim("c1"),
                 bearing=EvidenceBearing.SUPPORT,
                 activity=claim("c1"),
@@ -178,6 +197,7 @@ class TestAssessmentValueInvariants:
             version=Version(1, 0, 0),
             provenance=prov("a-p"),
             evidence=evidence_id("e1"),
+            evidence_version=Version(1, 0, 0),
             claim=claim("c1"),
             bearing=EvidenceBearing.UNKNOWN,
             activity=activity("a1"),

@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 
 import pytest
-from conftest import anchor_id, derivation_id, ent, prov
+from conftest import anchor_id, derivation_id, ent, entity_ref, prov
 from core import (
     Id,
     IdKind,
@@ -56,8 +56,8 @@ def test_core_errors_cross_the_provenance_boundary_unchanged():
             id=derivation_id("d1"),
             version=Version(1),
             provenance=prov(),
-            derived=ent("e2"),
-            used=ent("e2"),  # self-derivation is malformed
+            derived=entity_ref("e2"),
+            used=entity_ref("e2"),  # self-derivation is malformed
         )
 
 
@@ -72,7 +72,7 @@ def test_provenance_uses_canonical_core_types_not_duplicates():
             id=ent("e1"), version=Version(1), provenance=prov(), label="e1"
         )
     )
-    assert store.entity(ent("e1")) is e
+    assert store.entity(ent("e1"), Version(1)) is e
     assert type(e.id) is Id
     assert isinstance(e.version, Version)
     assert isinstance(e.provenance, ProvenanceRef)

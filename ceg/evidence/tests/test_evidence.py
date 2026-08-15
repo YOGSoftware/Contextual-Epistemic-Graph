@@ -13,6 +13,7 @@ def make_evidence(id, observation_id, claim_id, src, label="evidence item", **kw
         version=Version(1, 0, 0),
         provenance=prov("p1"),
         observation=observation_id,
+        observation_version=kw.pop("observation_version", Version(1)),
         claim=claim_id,
         link=link(id, src),
         label=label,
@@ -29,6 +30,7 @@ class TestEvidence:
         ev = make_evidence(eid, obs, cl, src)
         assert ev.id.kind is IdKind.EVIDENCE
         assert ev.observation == obs
+        assert ev.observation_version == Version(1)
         assert ev.claim == cl
         assert ev.link.source == src
         assert ev.direction is None
@@ -52,6 +54,16 @@ class TestEvidence:
         with pytest.raises(MalformedInputError):
             make_evidence(evidence_id("e3"), claim("c1"), claim("c1"), source("s1"))
 
+    def test_observation_version_is_required(self):
+        with pytest.raises(MalformedInputError, match="observation_version"):
+            make_evidence(
+                evidence_id("e3-version"),
+                observation("o1"),
+                claim("c1"),
+                source("s1"),
+                observation_version="1",  # type: ignore[arg-type]
+            )
+
     def test_claim_must_be_claim_kind(self):
         with pytest.raises(MalformedInputError):
             make_evidence(
@@ -66,6 +78,7 @@ class TestEvidence:
                 version=Version(1, 0, 0),
                 provenance=prov("p1"),
                 observation=observation("o1"),
+                observation_version=Version(1),
                 claim=claim("c1"),
                 link=link(evidence_id("other"), source("s1")),
                 label="bad",
@@ -79,6 +92,7 @@ class TestEvidence:
                 version=Version(1, 0, 0),
                 provenance=prov("p1"),
                 observation=observation("o1"),
+                observation_version=Version(1),
                 claim=claim("c1"),
                 link="not-a-link",  # type: ignore[arg-type]
                 label="bad",

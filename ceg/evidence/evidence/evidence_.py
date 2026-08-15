@@ -5,7 +5,8 @@ bearing on a ``claim`` (ADR 0003: represent observations/evidence independently
 and link assessments to claims). It is an immutable, versioned,
 provenance-bearing record that carries:
 
-- ``observation`` — the OBSERVATION-kind ``Id`` it interprets;
+- ``observation`` / ``observation_version`` — the exact observation revision it
+  interprets;
 - ``claim`` — the CLAIM-kind ``Id`` it bears on;
 - ``link`` — the :class:`SourceLink` recording the source it came from and any
   copy dependence (its ``item`` must equal this evidence's ``id``);
@@ -22,7 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from core import Id, IdKind, MalformedInputError, ResourceLimitError
+from core import Id, IdKind, MalformedInputError, ResourceLimitError, Version
 
 from .object import EvidenceObject
 from .source_link import SourceLink
@@ -48,6 +49,7 @@ class EvidenceDirection(Enum):
 @dataclass(frozen=True, kw_only=True)
 class Evidence(EvidenceObject):
     observation: Id
+    observation_version: Version
     claim: Id
     link: SourceLink
     direction: EvidenceDirection | None = None
@@ -67,6 +69,8 @@ class Evidence(EvidenceObject):
                 f"Evidence.observation must be an OBSERVATION-kind Id, "
                 f"got {self.observation!r}"
             )
+        if not isinstance(self.observation_version, Version):
+            raise MalformedInputError("Evidence.observation_version must be a Version")
         if not isinstance(self.claim, Id) or self.claim.kind is not IdKind.CLAIM:
             raise MalformedInputError(
                 f"Evidence.claim must be a CLAIM-kind Id, got {self.claim!r}"

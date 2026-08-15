@@ -7,7 +7,7 @@ resource limits, and the semantic-category checks on Id kinds.
 from datetime import datetime, timezone
 
 import pytest
-from conftest import activity_id, agent, derivation_id, ent, prov
+from conftest import activity_id, agent, derivation_id, ent, entity_ref, prov
 from core import (
     Id,
     IdKind,
@@ -19,8 +19,10 @@ from core import (
 
 from provenance import (
     Activity,
+    ActivityRevisionRef,
     AgentRef,
     Derivation,
+    EntityRevisionRef,
     ProvenanceEntity,
     ProvenanceRecord,
     Uncertainty,
@@ -162,28 +164,34 @@ class TestAgentRef:
 
 
 class TestDerivation:
+    def test_revision_refs_validate_kinds_and_versions(self):
+        with pytest.raises(MalformedInputError):
+            EntityRevisionRef(Id(IdKind.MODEL, "m1"), Version(1))
+        with pytest.raises(MalformedInputError):
+            ActivityRevisionRef(activity_id("a1"), "1")  # type: ignore[arg-type]
+
     def test_valid_derivation(self):
         d = Derivation(
             id=derivation_id("d1"),
             version=Version(1),
             provenance=prov(),
-            derived=ent("e2"),
-            used=ent("e1"),
+            derived=entity_ref("e2"),
+            used=entity_ref("e1"),
         )
-        assert d.derived == ent("e2")
-        assert d.used == ent("e1")
+        assert d.derived == entity_ref("e2")
+        assert d.used == entity_ref("e1")
         assert d.activity is None
 
     def test_derived_used_must_be_entity_kind(self):
         for field in ("derived", "used"):
             with pytest.raises(MalformedInputError):
-                kwargs = {"derived": ent("e2"), "used": ent("e1")}
+                kwargs = {"derived": entity_ref("e2"), "used": entity_ref("e1")}
                 kwargs[field] = Id(IdKind.CLAIM, "x")
                 Derivation(
                     id=derivation_id("d1"),
                     version=Version(1),
                     provenance=prov(),
-                    **kwargs,
+                    **kwargs,  # type: ignore[arg-type]
                 )
 
     def test_activity_must_be_activity_kind(self):
@@ -192,9 +200,9 @@ class TestDerivation:
                 id=derivation_id("d1"),
                 version=Version(1),
                 provenance=prov(),
-                derived=ent("e2"),
-                used=ent("e1"),
-                activity=Id(IdKind.MODEL, "a1"),
+                derived=entity_ref("e2"),
+                used=entity_ref("e1"),
+                activity=Id(IdKind.MODEL, "a1"),  # type: ignore[arg-type]
             )
 
     def test_self_derivation_rejected(self):
@@ -203,9 +211,20 @@ class TestDerivation:
                 id=derivation_id("d1"),
                 version=Version(1),
                 provenance=prov(),
-                derived=ent("e1"),
-                used=ent("e1"),
+                derived=entity_ref("e1"),
+                used=entity_ref("e1"),
             )
+
+    def test_distinct_revisions_of_one_stable_entity_may_be_related(self):
+        derivation = Derivation(
+            id=derivation_id("revision-lineage"),
+            version=Version(1),
+            provenance=prov(),
+            derived=entity_ref("e1", 2),
+            used=entity_ref("e1", 1),
+        )
+        assert derivation.derived.id == derivation.used.id
+        assert derivation.derived.version != derivation.used.version
 
     def test_derivation_requires_provenance(self):
         with pytest.raises(MissingProvenanceError):
@@ -213,8 +232,8 @@ class TestDerivation:
                 id=derivation_id("d1"),
                 version=Version(1),
                 provenance=None,  # type: ignore[arg-type]
-                derived=ent("e2"),
-                used=ent("e1"),
+                derived=entity_ref("e2"),
+                used=entity_ref("e1"),
             )
 
     def test_label_optional_nonempty(self):
@@ -223,8 +242,8 @@ class TestDerivation:
                 id=derivation_id("d1"),
                 version=Version(1),
                 provenance=prov(),
-                derived=ent("e2"),
-                used=ent("e1"),
+                derived=entity_ref("e2"),
+                used=entity_ref("e1"),
                 label="",
             )
 
@@ -234,8 +253,8 @@ class TestDerivation:
                 id=derivation_id("d1"),
                 version=Version(1),
                 provenance=prov(),
-                derived=ent("e2"),
-                used=ent("e1"),
+                derived=entity_ref("e2"),
+                used=entity_ref("e1"),
                 label="x" * 10_000,
             )
 

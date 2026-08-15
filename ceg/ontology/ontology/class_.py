@@ -11,11 +11,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from core import IdKind, MalformedInputError
+from core import IdKind, MalformedInputError, ResourceLimitError
 
 from .object import OntologyObject
 
 __all__ = ["Class", "ClassStatus"]
+
+MAX_TEXT_LENGTH = 1_024
 
 
 class ClassStatus(Enum):
@@ -39,9 +41,15 @@ class Class(OntologyObject):
             raise MalformedInputError(
                 f"Class.label must be a non-empty str, got {self.label!r}"
             )
+        if len(self.label) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(f"Class.label exceeds {MAX_TEXT_LENGTH} chars")
         if self.definition is not None and not isinstance(self.definition, str):
             raise MalformedInputError(
                 f"Class.definition must be str or None, got {self.definition!r}"
+            )
+        if self.definition is not None and len(self.definition) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(
+                f"Class.definition exceeds {MAX_TEXT_LENGTH} chars"
             )
         if not isinstance(self.status, ClassStatus):
             raise MalformedInputError(

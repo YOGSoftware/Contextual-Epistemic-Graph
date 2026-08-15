@@ -48,17 +48,13 @@ class ModelObject:
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, Id):
-            raise MalformedInputError(
-                f"ModelObject.id must be an Id, got {self.id!r}"
-            )
+            raise MalformedInputError(f"ModelObject.id must be an Id, got {self.id!r}")
         if not isinstance(self.version, Version):
             raise MalformedInputError(
                 f"ModelObject.version must be a Version, got {self.version!r}"
             )
         if self.provenance is None:
-            raise MissingProvenanceError(
-                "ModelObject requires a provenance reference"
-            )
+            raise MissingProvenanceError("ModelObject requires a provenance reference")
         if not isinstance(self.provenance, ProvenanceRef):
             raise MalformedInputError(
                 f"ModelObject.provenance must be a ProvenanceRef, "

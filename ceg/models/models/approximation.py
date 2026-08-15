@@ -15,8 +15,9 @@ Relation semantics (a CEG baseline decision, not hard-coded example behavior):
   model; the declared validity domains are carried.
 - ``UNRELATED``: the narrower model declares approximation relationships but
   none target the broader model.
-- ``UNDERSPECIFIED``: the narrower model declares no approximation
-  relationship; assessment abstains rather than guessing ("unknown is valid").
+- ``UNDERSPECIFIED``: the narrower model declares no approximation relationship
+  or only targets another broader-model revision; assessment abstains rather
+  than guessing ("unknown is valid").
 
 Whether a model is *empirically adequate* is a separate reasoning/validation
 question; this baseline only mirrors declared approximation relationships.
@@ -106,8 +107,7 @@ class ApproximationResult(ModelObject):
         super().__post_init__()
         if self.id.kind is not IdKind.RESULT:
             raise MalformedInputError(
-                f"ApproximationResult.id must be a RESULT-kind Id, "
-                f"got {self.id.kind}"
+                f"ApproximationResult.id must be a RESULT-kind Id, got {self.id.kind}"
             )
         for name in ("narrow", "broad"):
             value = getattr(self, name)
@@ -148,6 +148,10 @@ class ApproximationResult(ModelObject):
             raise ResourceLimitError(
                 "ApproximationResult.validity exceeds 1024 domains"
             )
+        if self.validity and self.relation is not ApproximationRelation.APPROXIMATES:
+            raise MalformedInputError(
+                "ApproximationResult.validity is only valid for APPROXIMATES"
+            )
         if not isinstance(self.method, str) or self.method == "":
             raise MalformedInputError(
                 "ApproximationResult.method must be a non-empty str"
@@ -169,7 +173,7 @@ def _result_id(
     # arbitrarily long model ids cannot overflow the id limit (DoS guard).
     digest = hashlib.sha256(
         (
-            f"{activity.id.kind.value}:{activity.id.value}\x1f"
+            f"{activity.id.kind.value}:{activity.id.value}@{activity.version}\x1f"
             f"{narrow.id.kind.value}:{narrow.id.value}@{narrow.version}\x1f"
             f"{broad.id.kind.value}:{broad.id.value}@{broad.version}"
         ).encode()
@@ -234,12 +238,31 @@ def assess_approximation(
             uncertainty=uncertainty,
         )
 
-    matched = tuple(a.validity for a in narrow.approximations if a.broader == broad.id)
+    matched = tuple(
+        a.validity
+        for a in narrow.approximations
+        if a.broader == broad.id and a.broader_version == broad.version
+    )
     if matched:
         # Carry the declared validity domains for the approximation.
         return make(
             ApproximationRelation.APPROXIMATES,
             tuple(v for v in matched if v is not None),
+            uncertainty=(
+                Uncertainty(
+                    "an approximation declaration has no stated validity domain"
+                )
+                if any(v is None for v in matched)
+                else None
+            ),
+        )
+
+    if any(a.broader == broad.id for a in narrow.approximations):
+        return make(
+            ApproximationRelation.UNDERSPECIFIED,
+            uncertainty=Uncertainty(
+                "approximation declaration targets a different broader-model version"
+            ),
         )
 
     if narrow.approximations:
@@ -249,7 +272,5 @@ def assess_approximation(
     # No declared approximation relationship: abstain rather than guess.
     return make(
         ApproximationRelation.UNDERSPECIFIED,
-        uncertainty=Uncertainty(
-            "narrow model declares no approximation relationship"
-        ),
+        uncertainty=Uncertainty("narrow model declares no approximation relationship"),
     )

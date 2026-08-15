@@ -12,9 +12,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core import MalformedInputError
+from core import MalformedInputError, ResourceLimitError
 
 __all__ = ["Uncertainty"]
+
+MAX_REASON_LENGTH = 1_024
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,10 @@ class Uncertainty:
             )
         if self.reason == "":
             raise MalformedInputError("Uncertainty.reason must not be empty")
+        if len(self.reason) > MAX_REASON_LENGTH:
+            raise ResourceLimitError(
+                f"Uncertainty.reason exceeds {MAX_REASON_LENGTH} chars"
+            )
 
     def __str__(self) -> str:
         return f"uncertain: {self.reason}"

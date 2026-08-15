@@ -1,5 +1,6 @@
 """Tests for shapes and the auditable ontology validation boundary."""
 
+from dataclasses import replace
 from datetime import datetime, timezone
 
 import pytest
@@ -111,6 +112,10 @@ class TestConstraintAndShape:
                     for index in range(10_001)
                 )
             )
+        with pytest.raises(ResourceLimitError):
+            make_shape(label="x" * 1_025)
+        with pytest.raises(ResourceLimitError):
+            make_shape(definition="x" * 1_025)
 
 
 class TestValidationInputs:
@@ -160,6 +165,7 @@ class TestValidateShape:
         assert result.outcome is ValidationOutcome.PASS
         assert result.passed
         assert result.shape == shape.id
+        assert result.shape_version == shape.version
         assert result.subject == subject.id
         assert result.subject_version == subject.version
         assert result.context == subject.context
@@ -182,6 +188,22 @@ class TestValidateShape:
                 message="expected at least 1, got 0",
             ),
         )
+
+    def test_result_outcome_and_violations_cannot_contradict(self):
+        passed = validate(
+            make_shape((Constraint(property=HAS_AGE, min_count=1),)),
+            (PropertyValues(HAS_AGE, (25,)),),
+        )
+        with pytest.raises(MalformedInputError, match="requires violations"):
+            replace(passed, outcome=ValidationOutcome.FAIL)
+        violation = ConstraintViolation(
+            property=HAS_AGE,
+            constraint_index=0,
+            code=ViolationCode.MIN_COUNT,
+            message="missing",
+        )
+        with pytest.raises(MalformedInputError, match="require a FAIL"):
+            replace(passed, violations=(violation,))
 
     def test_structured_max_count_and_datatype_violations(self):
         shape = make_shape(
@@ -239,6 +261,51 @@ class TestValidateShape:
         activity = make_activity(provenance=shape.provenance)
         with pytest.raises(MalformedInputError, match="distinct"):
             validate_shape(shape, make_subject(), activity)
+
+    def test_subject_and_activity_provenance_must_be_distinct(self):
+        subject = make_subject()
+        activity = make_activity(provenance=subject.provenance)
+        with pytest.raises(MalformedInputError, match="distinct"):
+            validate_shape(make_shape(), subject, activity)
+
+    def test_result_identity_binds_all_input_and_activity_versions(self):
+        shape = make_shape()
+        subject = make_subject()
+        activity = make_activity()
+        baseline = validate_shape(shape, subject, activity)
+        revised_shape = validate_shape(
+            make_shape(version=Version(2)), subject, activity
+        )
+        revised_subject = validate_shape(
+            shape, make_subject(version=Version(4)), activity
+        )
+        revised_activity = validate_shape(
+            shape, subject, make_activity(version=Version(3))
+        )
+        assert (
+            len(
+                {
+                    baseline.id,
+                    revised_shape.id,
+                    revised_subject.id,
+                    revised_activity.id,
+                }
+            )
+            == 4
+        )
+
+    def test_subject_context_requires_canonical_context_id(self):
+        with pytest.raises(MalformedInputError, match="CONTEXT-kind"):
+            make_subject(context=Id(IdKind.CLAIM, "not-context"))
+
+    def test_structured_violation_requires_canonical_property_id(self):
+        with pytest.raises(MalformedInputError, match="ONTOLOGY_PROPERTY-kind"):
+            ConstraintViolation(
+                property=Id(IdKind.CLAIM, "not-property"),
+                constraint_index=0,
+                code=ViolationCode.MIN_COUNT,
+                message="invalid",
+            )
 
     @pytest.mark.parametrize("bad", [None, {}, []])
     def test_raw_mappings_and_bad_subjects_are_rejected(self, bad):

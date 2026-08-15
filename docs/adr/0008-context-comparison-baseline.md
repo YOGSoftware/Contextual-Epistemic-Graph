@@ -26,7 +26,7 @@ version, activity, identity).
   sides, or a context has no applicability dimensions; the comparator abstains.
 
 The result preserves both compared context IDs and versions. Its identity binds
-the activity and both context kinds/IDs/versions via a bounded stable digest,
+the activity ID/version and both context kinds/IDs/versions via a bounded stable digest,
 so revisions and distinct comparisons never collapse to one ID and long IDs
 cannot overflow the core limit. Abstention is never equated with a truth
 verdict ("unknown is valid").

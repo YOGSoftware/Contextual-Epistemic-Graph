@@ -29,6 +29,7 @@ from core import (
     IdKind,
     MalformedInputError,
     ResourceLimitError,
+    Version,
 )
 
 from .assessment import EvidenceActivity
@@ -68,6 +69,7 @@ class DependenceAssessment(EvidenceObject):
     """
 
     items: tuple[Id, ...]
+    item_versions: tuple[Version, ...]
     relation: DependenceRelation
     dependent: tuple[Id, ...] = ()
     sources: tuple[Id, ...] = ()
@@ -88,6 +90,16 @@ class DependenceAssessment(EvidenceObject):
             )
         if len(self.items) > MAX_ITEMS:
             raise ResourceLimitError(f"DependenceAssessment exceeds {MAX_ITEMS} items")
+        if not isinstance(self.item_versions, tuple) or not all(
+            isinstance(version, Version) for version in self.item_versions
+        ):
+            raise MalformedInputError(
+                "DependenceAssessment.item_versions must be a tuple of Version"
+            )
+        if len(self.item_versions) != len(self.items):
+            raise MalformedInputError(
+                "DependenceAssessment.item_versions must align with items"
+            )
         if not isinstance(self.relation, DependenceRelation):
             raise MalformedInputError(
                 f"DependenceAssessment.relation must be a DependenceRelation, "
@@ -113,6 +125,20 @@ class DependenceAssessment(EvidenceObject):
             raise ResourceLimitError(
                 f"DependenceAssessment exceeds {MAX_SOURCES} sources"
             )
+        if any(item not in self.items for item in self.dependent):
+            raise MalformedInputError(
+                "DependenceAssessment.dependent must be a subset of items"
+            )
+        if self.relation is DependenceRelation.DEPENDENT and not self.dependent:
+            raise MalformedInputError(
+                "DependenceAssessment DEPENDENT requires dependent items"
+            )
+        if self.relation is not DependenceRelation.DEPENDENT and (
+            self.dependent or self.sources
+        ):
+            raise MalformedInputError(
+                "DependenceAssessment dependent/source details require DEPENDENT"
+            )
         if (
             not isinstance(self.activity, Id)
             or self.activity.kind is not IdKind.ACTIVITY
@@ -136,7 +162,7 @@ def _dependence_id(activity: EvidenceActivity, items: tuple[Evidence, ...]) -> I
     # collapse. A stable digest bounds the derived id (DoS guard). The digest
     # deliberately omits source/copies/direction: identity follows the
     # versioned-record contract, and the classification is carried as data.
-    parts = [f"{activity.id.kind.value}:{activity.id.value}"]
+    parts = [f"{activity.id.kind.value}:{activity.id.value}@{activity.version}"]
     parts.extend(sorted(f"{e.id.kind.value}:{e.id.value}@{e.version}" for e in items))
     digest = hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
     hint = activity.id.value[:128]
@@ -186,6 +212,7 @@ def assess_dependence(
         return DependenceAssessment(
             id=_dependence_id(activity, items),
             items=tuple(ids),
+            item_versions=tuple(item.version for item in items),
             relation=relation,
             dependent=dependent,
             sources=sources,

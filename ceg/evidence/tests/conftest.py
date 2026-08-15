@@ -45,4 +45,9 @@ def provenance() -> ProvenanceRef:
 
 
 def link(item: Id, src: Id, copies: Id | None = None) -> SourceLink:
-    return SourceLink(item=item, source=src, copies=copies)
+    return SourceLink(
+        item=item,
+        source=src,
+        copies=copies,
+        copies_version=Version(1) if copies is not None else None,
+    )

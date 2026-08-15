@@ -24,8 +24,8 @@ deferred; this module is not presented as a complete SHACL engine.
 - `ConstraintViolation` and `ViolationCode`: structured violation output;
   messages are presentation detail rather than machine identifiers.
 - `ValidationResult`: preserves shape, subject, subject version, context,
-  activity, method, activity version/provenance/time, uncertainty, outcome, and
-  structured violations.
+  shape version, activity, method, activity version/provenance/time,
+  uncertainty, outcome, and structured violations.
 - `validate_shape(shape, subject, activity)`: deterministic PASS/FAIL/UNKNOWN
   validation over immutable inputs.
 
@@ -39,18 +39,18 @@ All public names are exported from `ontology.__init__`.
 - Raw string-keyed mappings are intentionally not accepted. This is a breaking
   correction from the initial prototype because raw `.value` lookup loses
   canonical `Id.kind` and permits collisions.
-- Result identity is derived from caller-supplied activity identity. Reusing an
-  immutable activity is idempotent; distinct validation activities have
-  distinct result identities even when outcomes match.
-- Validation activity provenance must differ from shape provenance. Ontology
+- Result identity binds activity, shape, and subject identities and versions.
+  Reusing the same immutable request is idempotent; any input revision changes
+  the result identity.
+- Validation activity provenance must differ from shape and subject provenance. Ontology
   consumes `ProvenanceRef` but does not mint lineage or import the future
   provenance module.
 - Context is preserved as an opaque core ID; interpretation remains owned by
   the downstream context module.
 - Missing constraints yield `UNKNOWN`; constraint violations yield `FAIL`;
   neither is converted into an exception or universal truth score.
-- Constraints, properties, per-property values, violation output, method text,
-  and violation messages are bounded. Limit breaches raise
+- Vocabulary/shape text, uncertainty, constraints, properties, per-property
+  values, violation output, method text, and violation messages are bounded. Limit breaches raise
   `ResourceLimitError`.
 
 See `docs/adr/0006-ontology-validation-boundary.md` for migration and downstream
@@ -71,8 +71,8 @@ From the repository root:
 sh scripts/verify_core_ontology.sh
 ```
 
-The runner executes both modules' pytest, mypy, Ruff check, and Ruff format
-gates. The ontology suite covers vocabulary invariants, abstention, quarantine,
+The runner executes all six completed modules' pytest, mypy, Ruff check, and
+Ruff format gates. The ontology suite covers vocabulary invariants, abstention, quarantine,
 malformed/adversarial input, canonical-ID collision resistance, context and
 audit-envelope preservation, distinct-subject/activity identity, structured
 violations, resource bounds, dependency direction, and `core` integration.
@@ -93,7 +93,8 @@ violations, resource bounds, dependency direction, and `core` integration.
 
 ## Definition-of-done assessment
 
-Owned behavior, typed public contracts, provenance/failure visibility,
+Audit result: **PASS / READY** for the bounded deterministic-validation
+milestone. Owned behavior, typed public contracts, provenance/failure visibility,
 dependency direction, ADR documentation, and implemented test/type/lint/format
 gates pass. The semantic-classifier benchmark condition is not applicable to
 this deterministic validator. The module remains bounded rather than claiming

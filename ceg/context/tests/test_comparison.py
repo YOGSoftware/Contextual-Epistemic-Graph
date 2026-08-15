@@ -5,6 +5,8 @@ relations, the EXAMPLES.md context cases, determinism, and the
 malformed/adversarial failure boundary of :func:`compare_contexts`.
 """
 
+from dataclasses import replace
+
 import pytest
 from conftest import activity_id, ctx, property_record, prov, result_id, term_record
 from core import Id, IdKind, MalformedInputError, Version
@@ -222,6 +224,21 @@ class TestCompareBaseline:
         r2 = compare_contexts(left, right, _act("act2"))
         assert r1.id != r2.id  # distinct activities -> distinct result identities
 
+    def test_result_identity_binds_activity_version(self):
+        left = _ctx("c1", _d("place", "A"))
+        right = _ctx("c2", _d("place", "A"))
+        first_activity = _act("act1")
+        revised_activity = ComparisonActivity(
+            id=first_activity.id,
+            method="baseline-equality-v2",
+            version=Version(2),
+            provenance=first_activity.provenance,
+        )
+        assert (
+            compare_contexts(left, right, first_activity).id
+            != compare_contexts(left, right, revised_activity).id
+        )
+
     def test_result_identity_distinct_for_different_pairs(self):
         # Same activity comparing different context pairs must not collapse to
         # one result identity (auditability: result binds left and right).
@@ -292,6 +309,17 @@ class TestCompareBaseline:
         assert r.right_version == right.version
         assert r.method == "baseline-equality"
         assert r.version == Version(1, 0, 0)
+
+    def test_result_relation_details_cannot_contradict(self):
+        compatible = compare_contexts(
+            _ctx("c1", _d("place", "A")),
+            _ctx("c2", _d("place", "A")),
+            _act(),
+        )
+        with pytest.raises(MalformedInputError, match="requires refinement"):
+            replace(compatible, relation=ContextRelation.REFINEMENT)
+        with pytest.raises(MalformedInputError, match="requires mismatched"):
+            replace(compatible, relation=ContextRelation.CONTEXT_MISMATCH)
 
 
 class TestCompareFailure:

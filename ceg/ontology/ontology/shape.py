@@ -8,6 +8,7 @@ identities and return structured violations.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from enum import Enum
 
@@ -44,6 +45,7 @@ MAX_CONSTRAINTS = 10_000
 MAX_VIOLATIONS = 10_000
 MAX_METHOD_LENGTH = 256
 MAX_MESSAGE_LENGTH = 1_024
+MAX_TEXT_LENGTH = 1_024
 
 
 class ShapeStatus(Enum):
@@ -132,9 +134,15 @@ class Shape(OntologyObject):
             raise MalformedInputError(
                 f"Shape.label must be a non-empty str, got {self.label!r}"
             )
+        if len(self.label) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(f"Shape.label exceeds {MAX_TEXT_LENGTH} chars")
         if self.definition is not None and not isinstance(self.definition, str):
             raise MalformedInputError(
                 f"Shape.definition must be str or None, got {self.definition!r}"
+            )
+        if self.definition is not None and len(self.definition) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(
+                f"Shape.definition exceeds {MAX_TEXT_LENGTH} chars"
             )
         if not isinstance(self.constraints, tuple) or not all(
             isinstance(c, Constraint) for c in self.constraints
@@ -188,9 +196,11 @@ class ValidationSubject(OntologyObject):
         super().__post_init__()
         if self.id.kind is not IdKind.ENTITY:
             raise MalformedInputError("ValidationSubject.id must be an ENTITY-kind Id")
-        if self.context is not None and not isinstance(self.context, Id):
+        if self.context is not None and (
+            not isinstance(self.context, Id) or self.context.kind is not IdKind.CONTEXT
+        ):
             raise MalformedInputError(
-                f"ValidationSubject.context must be an Id or None, got {self.context!r}"
+                "ValidationSubject.context must be a CONTEXT-kind Id or None"
             )
         if not isinstance(self.properties, tuple) or not all(
             isinstance(item, PropertyValues) for item in self.properties
@@ -251,6 +261,10 @@ class ConstraintViolation:
             raise MalformedInputError(
                 f"ConstraintViolation.property must be an Id, got {self.property!r}"
             )
+        if self.property.kind is not IdKind.ONTOLOGY_PROPERTY:
+            raise MalformedInputError(
+                "ConstraintViolation.property must be an ONTOLOGY_PROPERTY-kind Id"
+            )
         if (
             isinstance(self.constraint_index, bool)
             or not isinstance(self.constraint_index, int)
@@ -276,6 +290,7 @@ class ConstraintViolation:
 @dataclass(frozen=True, kw_only=True)
 class ValidationResult(OntologyObject):
     shape: Id
+    shape_version: Version
     subject: Id
     subject_version: Version
     context: Id | None
@@ -288,23 +303,30 @@ class ValidationResult(OntologyObject):
         super().__post_init__()
         if self.id.kind is not IdKind.RESULT:
             raise MalformedInputError("ValidationResult.id must be a RESULT-kind Id")
-        for name, value in (
-            ("shape", self.shape),
-            ("subject", self.subject),
-            ("activity", self.activity),
+        for name, value, expected in (
+            ("shape", self.shape, IdKind.ONTOLOGY_SHAPE),
+            ("subject", self.subject, IdKind.ENTITY),
+            ("activity", self.activity, IdKind.ACTIVITY),
         ):
-            if not isinstance(value, Id):
+            if not isinstance(value, Id) or value.kind is not expected:
                 raise MalformedInputError(
-                    f"ValidationResult.{name} must be an Id, got {value!r}"
+                    f"ValidationResult.{name} must be a {expected.name}-kind Id"
                 )
-        if not isinstance(self.subject_version, Version):
+        for name in ("shape_version", "subject_version"):
+            if not isinstance(getattr(self, name), Version):
+                raise MalformedInputError(f"ValidationResult.{name} must be a Version")
+        if self.context is not None and (
+            not isinstance(self.context, Id) or self.context.kind is not IdKind.CONTEXT
+        ):
             raise MalformedInputError(
-                "ValidationResult.subject_version must be a Version"
+                "ValidationResult.context must be a CONTEXT-kind Id or None"
             )
-        if self.context is not None and not isinstance(self.context, Id):
-            raise MalformedInputError("ValidationResult.context must be an Id or None")
         if not isinstance(self.method, str) or self.method == "":
             raise MalformedInputError("ValidationResult.method must be a non-empty str")
+        if len(self.method) > MAX_METHOD_LENGTH:
+            raise ResourceLimitError(
+                f"ValidationResult.method exceeds {MAX_METHOD_LENGTH} chars"
+            )
         if not isinstance(self.outcome, ValidationOutcome):
             raise MalformedInputError(
                 "ValidationResult.outcome must be a ValidationOutcome"
@@ -314,6 +336,18 @@ class ValidationResult(OntologyObject):
         ):
             raise MalformedInputError(
                 "ValidationResult.violations must be a tuple of ConstraintViolation"
+            )
+        if len(self.violations) > MAX_VIOLATIONS:
+            raise ResourceLimitError(
+                f"ValidationResult exceeds {MAX_VIOLATIONS} violations"
+            )
+        if self.outcome is ValidationOutcome.FAIL and not self.violations:
+            raise MalformedInputError(
+                "ValidationResult FAIL outcome requires violations"
+            )
+        if self.outcome is not ValidationOutcome.FAIL and self.violations:
+            raise MalformedInputError(
+                "ValidationResult violations require a FAIL outcome"
             )
 
     @property
@@ -333,11 +367,20 @@ def _matches(datatype: str, value: object) -> bool:
     raise UnsupportedSemanticsError(f"unsupported datatype {datatype!r}")
 
 
-def _result_id(activity: ValidationActivity) -> Id:
-    return Id(
-        IdKind.RESULT,
-        f"validation-result:{activity.id.kind.value}:{activity.id.value}",
-    )
+def _result_id(
+    activity: ValidationActivity,
+    shape: Shape,
+    subject: ValidationSubject,
+) -> Id:
+    digest = hashlib.sha256(
+        (
+            f"{activity.id.kind.value}:{activity.id.value}@{activity.version}\x1f"
+            f"{shape.id.kind.value}:{shape.id.value}@{shape.version}\x1f"
+            f"{subject.id.kind.value}:{subject.id.value}@{subject.version}"
+        ).encode()
+    ).hexdigest()
+    hint = activity.id.value[:128]
+    return Id(IdKind.RESULT, f"validation-result:{hint}:{digest}")
 
 
 def validate_shape(
@@ -359,9 +402,9 @@ def validate_shape(
         raise MalformedInputError(
             f"validate_shape activity must be a ValidationActivity, got {activity!r}"
         )
-    if activity.provenance == shape.provenance:
+    if activity.provenance in (shape.provenance, subject.provenance):
         raise MalformedInputError(
-            "validation activity provenance must be distinct from shape provenance"
+            "validation activity provenance must be distinct from input provenance"
         )
 
     def make_result(
@@ -370,8 +413,9 @@ def validate_shape(
         uncertainty: Uncertainty | None = None,
     ) -> ValidationResult:
         return ValidationResult(
-            id=_result_id(activity),
+            id=_result_id(activity, shape, subject),
             shape=shape.id,
+            shape_version=shape.version,
             subject=subject.id,
             subject_version=subject.version,
             context=subject.context,

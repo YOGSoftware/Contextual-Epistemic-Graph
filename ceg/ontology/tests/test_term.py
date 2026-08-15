@@ -2,7 +2,7 @@
 
 import pytest
 from conftest import prov, term_id
-from core import MalformedInputError, Version
+from core import MalformedInputError, ResourceLimitError, Version
 
 from ontology import Term, TermKind, TermStatus
 
@@ -38,6 +38,12 @@ class TestTermConstruction:
     def test_non_string_definition_rejected(self):
         with pytest.raises(MalformedInputError):
             make_term(definition=42)  # type: ignore[arg-type]
+
+    def test_label_and_definition_are_bounded(self):
+        with pytest.raises(ResourceLimitError):
+            make_term(label="x" * 1_025)
+        with pytest.raises(ResourceLimitError):
+            make_term(definition="x" * 1_025)
 
     def test_bad_term_kind_rejected(self):
         with pytest.raises(MalformedInputError):

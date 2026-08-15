@@ -25,6 +25,7 @@ from core import (
     IdKind,
     MalformedInputError,
     ResourceLimitError,
+    Version,
 )
 
 from .evidence_ import Evidence
@@ -86,6 +87,7 @@ class EvidenceAssessment(EvidenceObject):
     """
 
     evidence: Id
+    evidence_version: Version
     claim: Id
     bearing: EvidenceBearing
     activity: Id
@@ -104,6 +106,10 @@ class EvidenceAssessment(EvidenceObject):
             raise MalformedInputError(
                 f"EvidenceAssessment.evidence must be an EVIDENCE-kind Id, "
                 f"got {self.evidence!r}"
+            )
+        if not isinstance(self.evidence_version, Version):
+            raise MalformedInputError(
+                "EvidenceAssessment.evidence_version must be a Version"
             )
         if not isinstance(self.claim, Id) or self.claim.kind is not IdKind.CLAIM:
             raise MalformedInputError(
@@ -141,7 +147,7 @@ def _assessment_id(activity: EvidenceActivity, evidence: Evidence) -> Id:
     # carried as data on the result, not folded into its identity.
     digest = hashlib.sha256(
         (
-            f"{activity.id.kind.value}:{activity.id.value}\x1f"
+            f"{activity.id.kind.value}:{activity.id.value}@{activity.version}\x1f"
             f"{evidence.id.kind.value}:{evidence.id.value}@{evidence.version}\x1f"
             f"{evidence.claim.kind.value}:{evidence.claim.value}"
         ).encode()
@@ -193,6 +199,7 @@ def assess_evidence(
     return EvidenceAssessment(
         id=_assessment_id(activity, evidence),
         evidence=evidence.id,
+        evidence_version=evidence.version,
         claim=evidence.claim,
         bearing=bearing,
         activity=activity.id,

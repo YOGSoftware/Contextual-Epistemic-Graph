@@ -2,9 +2,9 @@
 
 An :class:`Activity` is an identified, versioned, provenance-bearing record of
 an activity that generates or derives entities. It carries a stable
-:class:`Id` of kind ENTITY (core has no dedicated activity kind), a schema
-version, a provenance reference, an optional uncertainty note, and a
-human-readable ``label``.
+:class:`Id` of kind ACTIVITY, a schema version, a provenance reference, an
+optional uncertainty note, and a human-readable ``label``. Its canonical
+identity kind is ``ACTIVITY`` per ADR 0009.
 """
 
 from __future__ import annotations

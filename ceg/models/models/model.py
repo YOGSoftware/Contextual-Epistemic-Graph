@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from core import Id, IdKind, MalformedInputError, ResourceLimitError
+from core import Id, IdKind, MalformedInputError, ResourceLimitError, Version
 
 from .assumption import Assumption
 from .object import ModelObject
@@ -54,12 +54,13 @@ class ModelStatus(Enum):
 class Approximation:
     """A declared approximation relationship to a broader model.
 
-    ``broader`` is the MODEL-kind Id of the broader model this model
-    approximates. ``validity`` is the optional :class:`ValidityDomain` under
-    which the approximation holds.
+    ``broader`` and ``broader_version`` identify the exact broader-model
+    revision this model approximates. ``validity`` is the optional
+    :class:`ValidityDomain` under which the approximation holds.
     """
 
     broader: Id
+    broader_version: Version
     validity: ValidityDomain | None = None
 
     def __post_init__(self) -> None:
@@ -72,9 +73,12 @@ class Approximation:
                 f"Approximation.broader must be a MODEL-kind Id, "
                 f"got {self.broader.kind}"
             )
-        if self.validity is not None and not isinstance(
-            self.validity, ValidityDomain
-        ):
+        if not isinstance(self.broader_version, Version):
+            raise MalformedInputError(
+                "Approximation.broader_version must be a Version, "
+                f"got {self.broader_version!r}"
+            )
+        if self.validity is not None and not isinstance(self.validity, ValidityDomain):
             raise MalformedInputError(
                 f"Approximation.validity must be a ValidityDomain or None, "
                 f"got {self.validity!r}"
@@ -86,7 +90,7 @@ class Model(ModelObject):
     """An explanatory structure with assumptions, predictions, and validity.
 
     ``assumptions``/``predictions``/``parameters`` are bounded component
-    tuples; ``validity`` is the optional :class:`ValidityDomain`; 
+    tuples; ``validity`` is the optional :class:`ValidityDomain`;
     ``approximations`` are the declared approximation relationships;
     ``status`` is the lifecycle status (default PROPOSED); ``label`` is an
     optional human-readable name.
@@ -106,33 +110,33 @@ class Model(ModelObject):
             raise MalformedInputError(
                 f"Model.id must be a MODEL-kind Id, got {self.id.kind}"
             )
-        self._validate_texts()
         self._validate_components()
-        if self.validity is not None and not isinstance(
-            self.validity, ValidityDomain
-        ):
+        self._validate_texts()
+        if self.validity is not None and not isinstance(self.validity, ValidityDomain):
             raise MalformedInputError(
                 f"Model.validity must be a ValidityDomain or None, "
                 f"got {self.validity!r}"
             )
-        if self.status is not None and not isinstance(self.status, ModelStatus):
+        if not isinstance(self.status, ModelStatus):
             raise MalformedInputError(
                 f"Model.status must be a ModelStatus, got {self.status!r}"
+            )
+        if any(
+            approximation.broader == self.id for approximation in self.approximations
+        ):
+            raise MalformedInputError(
+                "Model cannot declare that it approximates itself"
             )
 
     def _validate_components(self) -> None:
         if not isinstance(self.assumptions, tuple) or not all(
             isinstance(a, Assumption) for a in self.assumptions
         ):
-            raise MalformedInputError(
-                "Model.assumptions must be a tuple of Assumption"
-            )
+            raise MalformedInputError("Model.assumptions must be a tuple of Assumption")
         if not isinstance(self.predictions, tuple) or not all(
             isinstance(p, Prediction) for p in self.predictions
         ):
-            raise MalformedInputError(
-                "Model.predictions must be a tuple of Prediction"
-            )
+            raise MalformedInputError("Model.predictions must be a tuple of Prediction")
         if not isinstance(self.approximations, tuple) or not all(
             isinstance(a, Approximation) for a in self.approximations
         ):
@@ -142,22 +146,16 @@ class Model(ModelObject):
         if not isinstance(self.parameters, tuple) or not all(
             isinstance(p, str) for p in self.parameters
         ):
-            raise MalformedInputError(
-                "Model.parameters must be a tuple of str"
-            )
+            raise MalformedInputError("Model.parameters must be a tuple of str")
         for name in ("assumptions", "predictions", "approximations", "parameters"):
             length = len(getattr(self, name))
             if length > MAX_COMPONENTS:
-                raise ResourceLimitError(
-                    f"Model.{name} exceeds {MAX_COMPONENTS} items"
-                )
+                raise ResourceLimitError(f"Model.{name} exceeds {MAX_COMPONENTS} items")
 
     def _validate_texts(self) -> None:
         for parameter in self.parameters:
             if not isinstance(parameter, str) or parameter == "":
-                raise MalformedInputError(
-                    "Model parameters must be non-empty str"
-                )
+                raise MalformedInputError("Model parameters must be non-empty str")
             if len(parameter) > MAX_TEXT_LENGTH:
                 raise ResourceLimitError(
                     f"Model parameter exceeds {MAX_TEXT_LENGTH} chars"
@@ -165,8 +163,7 @@ class Model(ModelObject):
         if self.label is not None:
             if not isinstance(self.label, str) or self.label == "":
                 raise MalformedInputError(
-                    f"Model.label must be a non-empty str or None, "
-                    f"got {self.label!r}"
+                    f"Model.label must be a non-empty str or None, got {self.label!r}"
                 )
             if len(self.label) > MAX_LABEL_LENGTH:
                 raise ResourceLimitError(
@@ -177,3 +174,8 @@ class Model(ModelObject):
     def approximates(self) -> tuple[Id, ...]:
         """The MODEL-kind ids this model declares it approximates."""
         return tuple(a.broader for a in self.approximations)
+
+    @property
+    def approximation_targets(self) -> tuple[tuple[Id, Version], ...]:
+        """The exact model identity/version pairs this model approximates."""
+        return tuple((a.broader, a.broader_version) for a in self.approximations)

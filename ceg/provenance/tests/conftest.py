@@ -3,6 +3,8 @@
 import pytest
 from core import Id, IdKind, ProvenanceRef, Version
 
+from provenance import ActivityRevisionRef, EntityRevisionRef
+
 
 def ent(value: str) -> Id:
     """An ENTITY-kind Id."""
@@ -29,6 +31,14 @@ def agent(value: str) -> Id:
 def prov(value: str = "p1") -> ProvenanceRef:
     """A provenance reference anchored to a PROVENANCE-kind Id."""
     return ProvenanceRef(Id(IdKind.PROVENANCE, value))
+
+
+def entity_ref(value: str, version: int = 1) -> EntityRevisionRef:
+    return EntityRevisionRef(ent(value), Version(version))
+
+
+def activity_ref(value: str, version: int = 1) -> ActivityRevisionRef:
+    return ActivityRevisionRef(activity_id(value), Version(version))
 
 
 @pytest.fixture

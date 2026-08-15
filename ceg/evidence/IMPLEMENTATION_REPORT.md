@@ -1,9 +1,9 @@
 # ceg/evidence — Implementation Report
 
 ## Status
-**COMPLETE** for the implemented scope (smallest correct module per
+**PARTIAL / READY for the deterministic baseline** (smallest correct module per
 ceg/evidence/AGENTS.md). All public contracts work, the module test suite passes
-(70 tests), lint/type/format gates pass, and the ADR for the assessment baseline
+(75 tests), lint/type/format gates pass, and the ADR for the assessment baseline
 is recorded. Two DoD items are PARTIAL/BLOCKED: the benchmark gate and
 golden-fixture tests that load docs/EXAMPLES.md directly. See
 "Definition-of-Done Audit" below.
@@ -15,11 +15,11 @@ deterministic assessment baselines:
 
 - **Observation** — a record that a SOURCE/ENTITY artifact was observed, with a
   validated label.
-- **Evidence** — the interpretation of an Observation as bearing on a CLAIM,
+- **Evidence** — the interpretation of an exact Observation revision as bearing on a CLAIM,
   carrying a SourceLink and an optional *declared* direction (SUPPORT / WEAKEN /
   NEUTRAL); `None` means no direction is stated ("unknown is valid").
 - **SourceLink** — one source-dependence edge for an evidence item: its SOURCE
-  and, optionally, the EVIDENCE item it copies (distinct from itself).
+  and, optionally, the exact EVIDENCE revision it copies (distinct from itself).
 - **EvidenceAssessment** / **assess_evidence** — the auditable bearing of one
   evidence item on its claim, mirroring only the declared direction and
   abstaining `UNKNOWN` when none is stated.
@@ -55,15 +55,15 @@ timestamp, and an optional uncertainty note.
 ## Public Interfaces
 From `evidence`:
 - `Observation(id, version, provenance, artifact, label, timestamp=..., uncertainty=...)`
-- `Evidence(id, version, provenance, observation, claim, link, direction=None, label, timestamp=..., uncertainty=...)`
-- `SourceLink(item, source, copies=None)`
+- `Evidence(id, version, provenance, observation, observation_version, claim, link, direction=None, label, timestamp=..., uncertainty=...)`
+- `SourceLink(item, source, copies=None, copies_version=None)`
 - `EvidenceDirection` (SUPPORT / WEAKEN / NEUTRAL)
 - `EvidenceActivity(id, version, provenance, method, timestamp=..., uncertainty=...)`
 - `EvidenceBearing` (SUPPORT / WEAKEN / NEUTRAL / UNKNOWN)
-- `EvidenceAssessment(id, version, provenance, evidence, claim, bearing, activity, method, timestamp=..., uncertainty=...)`
+- `EvidenceAssessment(id, version, provenance, evidence, evidence_version, claim, bearing, activity, method, timestamp=..., uncertainty=...)`
 - `assess_evidence(evidence, activity) -> EvidenceAssessment`
 - `DependenceRelation` (INDEPENDENT / DEPENDENT / UNDERSPECIFIED)
-- `DependenceAssessment(id, version, provenance, items, relation, dependent=(), sources=(), activity, method, timestamp=..., uncertainty=...)`
+- `DependenceAssessment(id, version, provenance, items, item_versions, relation, dependent=(), sources=(), activity, method, timestamp=..., uncertainty=...)`
 - `assess_dependence(items, activity) -> DependenceAssessment`
 - `Uncertainty(reason)`
 
@@ -83,7 +83,7 @@ assessed evidence kinds/IDs/versions.
   a source evidence's uncertainty is preserved on the immutable record, not
   copied onto the derived result. Consistent with the sibling-module convention
   (e.g. context comparison).
-- **Result identity** binds activity and evidence id/version (order-independent
+- **Result identity** binds activity ID/version and evidence id/version (order-independent
   digest for dependence), deliberately omitting direction/source/copies: the
   classification is carried as data, not folded into identity.
 - **Source-dependence semantics** [DONG-ETAL-2009]: a source shared by two or
@@ -129,15 +129,13 @@ pattern in `scripts/verify_core_ontology.sh`:
 - `python -m ruff format --check --no-cache evidence tests`
 
 ## Verification Results
-- **pytest**: `70 passed` (module unit + invariant + adversarial suite).
+- **pytest**: `75 passed` (module unit + invariant + adversarial suite).
 - **mypy**: `Success: no issues found in 15 source files`.
 - **ruff check**: `All checks passed!`.
 - **ruff format --check**: `15 files already formatted`.
-- **Cross-module integration**: UNVERIFIED/BLOCKED — evidence's consumers
-  (reasoning, validation) are not yet implemented; the completed-modules
-  integration test (`tests/integration/test_completed_modules.py`) covers only
-  core/ontology/provenance/context. No integration harness can yet exercise the
-  evidence -> reasoning/validation contract.
+- **Cross-module integration**: **PASS** — the completed-modules integration
+  test resolves evidence provenance anchors and verifies evidence/item versions
+  survive assessment and dependence results alongside ontology/context/models.
 - **Benchmark**: UNVERIFIED — no benchmark harness exists for evidence.
 
 ## Known Limitations
@@ -187,7 +185,7 @@ Per `ceg/evidence/AGENTS.md` Definition of Done:
 | Requirement | Status | Evidence |
 |---|---|---|
 | Owned behavior works through public contracts | PASS | `assess_evidence`/`assess_dependence` verified; public interfaces documented in `__init__.py` and module docstrings |
-| Tests pass | PASS | pytest `70 passed` (command above) |
+| Tests pass | PASS | pytest `75 passed` (command above) |
 | Benchmark gates pass | BLOCKED | no benchmark harness; deferred |
 | Provenance/failures visible | PASS | `ProvenanceRef` required on all records; `MissingProvenanceError`, `MalformedInputError`, `ResourceLimitError` typed failures; uncertainty notes on abstention |
 | docs/ADR current | PASS | ADR 0003 matches implementation; ADR 0010 added for the assessment baselines |

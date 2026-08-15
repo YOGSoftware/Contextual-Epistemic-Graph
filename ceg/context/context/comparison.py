@@ -168,6 +168,32 @@ class CompatibilityResult(ContextObject):
                 raise MalformedInputError(
                     "CompatibilityResult.refinement must be a CONTEXT-kind Id"
                 )
+        if self.relation is ContextRelation.REFINEMENT and self.refinement is None:
+            raise MalformedInputError(
+                "CompatibilityResult REFINEMENT requires refinement"
+            )
+        if (
+            self.relation is not ContextRelation.REFINEMENT
+            and self.refinement is not None
+        ):
+            raise MalformedInputError(
+                "CompatibilityResult refinement is only valid for REFINEMENT"
+            )
+        if (
+            self.relation
+            in (
+                ContextRelation.COMPATIBLE,
+                ContextRelation.REFINEMENT,
+            )
+            and self.mismatched
+        ):
+            raise MalformedInputError(
+                "CompatibilityResult compatible/refinement outcomes cannot mismatch"
+            )
+        if self.relation is ContextRelation.CONTEXT_MISMATCH and not self.mismatched:
+            raise MalformedInputError(
+                "CompatibilityResult CONTEXT_MISMATCH requires mismatched properties"
+            )
         if not isinstance(self.method, str) or self.method == "":
             raise MalformedInputError(
                 "CompatibilityResult.method must be a non-empty str"
@@ -189,7 +215,7 @@ def _result_id(
     # arbitrarily long context ids cannot overflow the id limit (DoS guard).
     digest = hashlib.sha256(
         (
-            f"{activity.id.kind.value}:{activity.id.value}\x1f"
+            f"{activity.id.kind.value}:{activity.id.value}@{activity.version}\x1f"
             f"{left.id.kind.value}:{left.id.value}@{left.version}\x1f"
             f"{right.id.kind.value}:{right.id.value}@{right.version}"
         ).encode()

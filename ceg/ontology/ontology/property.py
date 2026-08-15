@@ -10,11 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from core import IdKind, MalformedInputError
+from core import IdKind, MalformedInputError, ResourceLimitError
 
 from .object import OntologyObject
 
 __all__ = ["Property", "PropertyKind", "PropertyStatus"]
+
+MAX_TEXT_LENGTH = 1_024
 
 
 class PropertyKind(Enum):
@@ -49,9 +51,15 @@ class Property(OntologyObject):
             raise MalformedInputError(
                 f"Property.label must be a non-empty str, got {self.label!r}"
             )
+        if len(self.label) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(f"Property.label exceeds {MAX_TEXT_LENGTH} chars")
         if self.definition is not None and not isinstance(self.definition, str):
             raise MalformedInputError(
                 f"Property.definition must be str or None, got {self.definition!r}"
+            )
+        if self.definition is not None and len(self.definition) > MAX_TEXT_LENGTH:
+            raise ResourceLimitError(
+                f"Property.definition exceeds {MAX_TEXT_LENGTH} chars"
             )
         if not isinstance(self.property_kind, PropertyKind):
             raise MalformedInputError(

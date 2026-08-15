@@ -6,7 +6,7 @@ Verifies canonical derivation/activity identities and the audit envelope.
 from datetime import datetime, timezone
 
 import pytest
-from conftest import activity_id, anchor_id, derivation_id, ent, prov
+from conftest import activity_ref, anchor_id, derivation_id, ent, entity_ref, prov
 from core import MalformedInputError, Version
 
 from provenance import (
@@ -42,15 +42,15 @@ def test_derivation_links_distinct_entities_and_activity():
         id=derivation_id("d1"),
         version=Version(2),
         provenance=prov("d-src"),
-        derived=ent("e2"),
-        used=ent("e1"),
-        activity=activity_id("a1"),
+        derived=entity_ref("e2", 2),
+        used=entity_ref("e1"),
+        activity=activity_ref("a1", 3),
         label="transformed e1 into e2",
         timestamp=_ts(),
     )
-    assert d.derived == ent("e2")
-    assert d.used == ent("e1")
-    assert d.activity == activity_id("a1")
+    assert d.derived == entity_ref("e2", 2)
+    assert d.used == entity_ref("e1")
+    assert d.activity == activity_ref("a1", 3)
     assert d.version == Version(2)
     assert d.provenance == prov("d-src")
     assert d.timestamp == _ts()
@@ -61,8 +61,8 @@ def test_derivation_activity_is_optional():
         id=derivation_id("d1"),
         version=Version(1),
         provenance=prov(),
-        derived=ent("e2"),
-        used=ent("e1"),
+        derived=entity_ref("e2"),
+        used=entity_ref("e1"),
     )
     assert d.activity is None
 
@@ -75,16 +75,16 @@ def test_store_preserves_derivation_lineage():
         id=derivation_id("d1"),
         version=Version(1),
         provenance=prov("d-src"),
-        derived=ent("e2"),
-        used=ent("e1"),
+        derived=entity_ref("e2"),
+        used=entity_ref("e1"),
     )
     store.append_derivation(d)
 
-    assert store.derivation(derivation_id("d1")) is d
-    lineage = store.derivations(ent("e2"))
+    assert store.derivation(derivation_id("d1"), Version(1)) is d
+    lineage = store.derivations(entity_ref("e2"))
     assert lineage == (d,)
     # e1 was used, not derived; forward lineage of e1 is empty (abstention).
-    assert store.derivations(ent("e1")) == ()
+    assert store.derivations(entity_ref("e1")) == ()
 
 
 def test_derivation_through_activity_requires_recorded_activity():
@@ -95,9 +95,9 @@ def test_derivation_through_activity_requires_recorded_activity():
         id=derivation_id("d1"),
         version=Version(1),
         provenance=prov(),
-        derived=ent("e2"),
-        used=ent("e1"),
-        activity=activity_id("a1"),
+        derived=entity_ref("e2"),
+        used=entity_ref("e1"),
+        activity=activity_ref("a1"),
     )
     # Activity is not recorded yet; the store must reject (no forward refs).
     with pytest.raises(MalformedInputError):

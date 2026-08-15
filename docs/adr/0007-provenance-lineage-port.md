@@ -2,6 +2,10 @@
 
 ADR 0009 extends this decision with resolvable `ProvenanceAnchor` records,
 explicit root bootstrap semantics, and canonical activity/derivation ID kinds.
+ADR 0012 supersedes the ID-only replay and point-lookup details with immutable
+revision histories, exact/latest/history queries, a typed stale policy, and
+version-pinned derivation links. The port/persistence boundary here remains in
+force.
 
 ## Status
 
@@ -26,14 +30,15 @@ carrying `Id`, `Version`, `ProvenanceRef`, timestamp, and optional
 A non-canonical, in-memory reference implementation (`InMemoryLineageStore`)
 implements the port for tests and demonstration:
 
-- records are immutable by id: re-appending equal content is an idempotent
-  replay (returns the stored record); re-appending different content is
-  tampering and raises `AdversarialInputError`; there is no delete;
+- records are immutable by `(Id, Version)`: re-appending equal content is an
+  idempotent replay, re-appending conflicting content is tampering, and only a
+  strictly newer version extends a stable ID's history; there is no delete;
 - an ID cannot be reused across entity, activity, agent, and derivation record
   categories in the reference store;
 - a derivation must reference entities/activity already recorded (no forward
   references in this baseline), otherwise a typed `MalformedInputError`;
-- absent point lookups return `None` (abstention: "unknown is valid");
+- exact and latest point lookups return `None` when absent (abstention:
+  "unknown is valid"); per-ID history queries return immutable tuples;
 - derived index queries are reproducible projections over the appended records;
 - a capacity bound (`MAX_RECORDS`) raises `ResourceLimitError`.
 
@@ -70,6 +75,7 @@ and wasDerivedFrom modeling [W3C-PROV-O-2013].
 
 ## Revisit conditions
 
-Revisit if interoperability fixtures show that forward references, version
-stacks per id, or a provenance activity port for validation are required.
+Revisit if interoperability fixtures show that forward references or a
+provenance activity port for validation are required. Version stacks are now
+defined by ADR 0012.
 Do not reintroduce mutable or overwrite-by-id lineage semantics.

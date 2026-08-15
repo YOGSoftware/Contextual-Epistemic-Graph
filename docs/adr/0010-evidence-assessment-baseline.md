@@ -6,6 +6,10 @@ reasoning and validation must classify evidential bearing and source dependence
 auditably (provenance, version, activity, identity), and must abstain rather than
 guess when the evidence is under-specified.
 
+Evidence records identify the exact observation revision they interpret, and a
+copy edge identifies the exact evidence revision copied. Stable IDs alone are
+insufficient because observations and evidence are versioned independently.
+
 ## Decision
 `assess_evidence` and `assess_dependence` are deterministic baselines over
 immutable inputs, each returning a result under a distinct `EvidenceActivity`:
@@ -23,7 +27,8 @@ immutable inputs, each returning a result under a distinct `EvidenceActivity`:
   `UNDERSPECIFIED` when the set is empty or a copy edge references an item
   outside the assessed set (an incomplete dependence graph).
 
-Each result's identity binds the activity and the assessed evidence
+Each result exposes the assessed evidence version(s), not only stable IDs. Each
+result's identity binds the activity ID/version and the assessed evidence
 kinds/IDs/versions via a bounded stable digest, so revisions and distinct
 assessments never collapse to one ID and long IDs cannot overflow the core
 limit. Assessment uncertainty reflects the assessment's own epistemic state

@@ -2,7 +2,7 @@
 
 import pytest
 from conftest import class_id, property_id, prov
-from core import MalformedInputError, Version
+from core import MalformedInputError, ResourceLimitError, Version
 
 from ontology import Class, ClassStatus, Property, PropertyKind, PropertyStatus
 
@@ -40,6 +40,12 @@ class TestClass:
         with pytest.raises(MalformedInputError):
             make_class(label="")
 
+    def test_text_is_bounded(self):
+        with pytest.raises(ResourceLimitError):
+            make_class(label="x" * 1_025)
+        with pytest.raises(ResourceLimitError):
+            make_class(definition="x" * 1_025)
+
     def test_undefined_class_is_valid(self):
         c = make_class(definition=None)
         assert c.definition is None
@@ -69,6 +75,12 @@ class TestProperty:
     def test_bad_property_kind_rejected(self):
         with pytest.raises(MalformedInputError):
             make_property(property_kind="object")  # type: ignore[arg-type]
+
+    def test_text_is_bounded(self):
+        with pytest.raises(ResourceLimitError):
+            make_property(label="x" * 1_025)
+        with pytest.raises(ResourceLimitError):
+            make_property(definition="x" * 1_025)
 
     def test_quarantined_property_valid(self):
         assert (

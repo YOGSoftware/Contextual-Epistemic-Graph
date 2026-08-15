@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from context import Context
 from core import Id, IdKind, MalformedInputError, ResourceLimitError
 
 __all__ = ["Prediction"]
@@ -26,13 +27,15 @@ class Prediction:
 
     ``text`` is the non-empty, length-bounded predicted statement. ``target``
     is the optional claim Id the prediction bears on. ``context`` is the
-    optional CONTEXT-kind Id under which the prediction is scoped.
+    optional immutable, versioned :class:`context.Context` under which the
+    prediction is scoped. Carrying the complete record prevents callers from
+    losing the context version, provenance, dimensions, or ontology vocabulary.
     ``probability`` is an optional belief in [0, 1], not a truth claim.
     """
 
     text: str
     target: Id | None = None
-    context: Id | None = None
+    context: Context | None = None
     probability: float | None = None
 
     def __post_init__(self) -> None:
@@ -41,9 +44,7 @@ class Prediction:
                 f"Prediction.text must be a non-empty str, got {self.text!r}"
             )
         if len(self.text) > MAX_TEXT_LENGTH:
-            raise ResourceLimitError(
-                f"Prediction.text exceeds {MAX_TEXT_LENGTH} chars"
-            )
+            raise ResourceLimitError(f"Prediction.text exceeds {MAX_TEXT_LENGTH} chars")
         if self.target is not None:
             if not isinstance(self.target, Id):
                 raise MalformedInputError(
@@ -53,16 +54,11 @@ class Prediction:
                 raise MalformedInputError(
                     f"Prediction.target must be a CLAIM-kind Id, got {self.target.kind}"
                 )
-        if self.context is not None:
-            if not isinstance(self.context, Id):
-                raise MalformedInputError(
-                    f"Prediction.context must be an Id or None, got {self.context!r}"
-                )
-            if self.context.kind is not IdKind.CONTEXT:
-                raise MalformedInputError(
-                    f"Prediction.context must be a CONTEXT-kind Id, "
-                    f"got {self.context.kind}"
-                )
+        if self.context is not None and not isinstance(self.context, Context):
+            raise MalformedInputError(
+                "Prediction.context must be a context.Context or None, "
+                f"got {self.context!r}"
+            )
         if self.probability is not None:
             if not isinstance(self.probability, float):
                 raise MalformedInputError(
@@ -70,11 +66,8 @@ class Prediction:
                     f"got {self.probability!r}"
                 )
             if not math.isfinite(self.probability):
-                raise MalformedInputError(
-                    "Prediction.probability must be finite"
-                )
+                raise MalformedInputError("Prediction.probability must be finite")
             if not 0.0 <= self.probability <= 1.0:
                 raise MalformedInputError(
-                    f"Prediction.probability must be in [0, 1], "
-                    f"got {self.probability}"
+                    f"Prediction.probability must be in [0, 1], got {self.probability}"
                 )

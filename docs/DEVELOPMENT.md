@@ -12,14 +12,15 @@ Cross-module contract changes begin with a conflict note and impact review. New 
 
 ## Implemented module verification
 
-Run the current `core`, `ontology`, `provenance`, and `context` unit,
-cross-module integration, type, lint, and format gates from the repository root
-with:
+Run the current `core`, `ontology`, `provenance`, `context`, `evidence`, and
+`models` unit, cross-module integration, type, lint, and format gates from the
+repository root with:
 
 ```text
 sh scripts/verify_core_ontology.sh
 ```
 
-The runner uses each module's existing local virtual environment, runs the
-four-module integration contract, and writes mypy caches under `/tmp`; it does
-not install dependencies or invoke unfinished modules.
+The runner uses each module's existing local virtual environment (`models`
+reuses the compatible `context` environment), runs the six-module integration
+contract, and writes mypy caches under `/tmp`; it does not install dependencies
+or invoke unfinished modules.
