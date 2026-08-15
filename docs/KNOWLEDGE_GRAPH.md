@@ -14,6 +14,11 @@ RDF 1.2 provides an interoperable graph model and triple terms; OWL 2 formalizes
 
 Identifiers and versions are stable; derived edges name their derivation; contradiction is symmetric only if the ontology declares it; dependency is not assumed acyclic; causal relations are not inferred from correlation [PEARL-2009]; provenance may be append-only while current views are projections.
 
+Ontology shape validation operates on an identified, versioned subject whose
+properties retain canonical IDs and whose context is explicit. A separate
+validation activity supplies method version, provenance, and time; structured
+violations retain property and constraint identity. See [ADR 0006](adr/0006-ontology-validation-boundary.md).
+
 Open decisions include RDF/property-graph canonical form, named-graph semantics, blank-node policy, temporal representation, and scalable path queries. Resolve through fixtures and interoperability tests, not preference.
 
 See [CEG](CONTEXTUAL_EPISTEMIC_GRAPH.md), [Database](DATABASE.md), and [ADR 0004](adr/0004-storage-abstraction.md).

@@ -1,7 +1,7 @@
 """Tests for the Term vocabulary entry."""
 
 import pytest
-from conftest import ent, prov
+from conftest import prov, term_id
 from core import MalformedInputError, Version
 
 from ontology import Term, TermKind, TermStatus
@@ -9,7 +9,7 @@ from ontology import Term, TermKind, TermStatus
 
 def make_term(label="lion", **kw):
     base = {
-        "id": ent("t1"),
+        "id": term_id("t1"),
         "version": Version(1, 0, 0),
         "provenance": prov(),
         "label": label,

@@ -16,10 +16,15 @@ from .object import OntologyObject
 from .property import Property, PropertyKind, PropertyStatus
 from .shape import (
     Constraint,
+    ConstraintViolation,
+    PropertyValues,
     Shape,
     ShapeStatus,
+    ValidationActivity,
     ValidationOutcome,
     ValidationResult,
+    ValidationSubject,
+    ViolationCode,
     validate_shape,
 )
 from .term import Term, TermKind, TermStatus
@@ -29,6 +34,7 @@ __all__ = [
     "Class",
     "ClassStatus",
     "Constraint",
+    "ConstraintViolation",
     "Mapping",
     "MappingKind",
     "MappingStatus",
@@ -36,13 +42,17 @@ __all__ = [
     "Property",
     "PropertyKind",
     "PropertyStatus",
+    "PropertyValues",
     "Shape",
     "ShapeStatus",
     "Term",
     "TermKind",
     "TermStatus",
     "Uncertainty",
+    "ValidationActivity",
     "ValidationOutcome",
     "ValidationResult",
+    "ValidationSubject",
+    "ViolationCode",
     "validate_shape",
 ]

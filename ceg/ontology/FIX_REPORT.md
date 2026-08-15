@@ -1,5 +1,12 @@
 # Ontology Validation Contract Fix Report
 
+## Resolution status
+
+**RESOLVED on 2026-08-14.** The contract described below is implemented and
+covered by unit, adversarial, resource-limit, and `core` integration tests. The
+breaking migration and downstream impact are recorded in
+`docs/adr/0006-ontology-validation-boundary.md`.
+
 ## Problem
 
 `validate_shape` does not preserve the identity, version, context, or provenance

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from core import MalformedInputError
+from core import IdKind, MalformedInputError
 
 from .object import OntologyObject
 
@@ -41,6 +41,10 @@ class Property(OntologyObject):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        if self.id.kind is not IdKind.ONTOLOGY_PROPERTY:
+            raise MalformedInputError(
+                "Property.id must be an ONTOLOGY_PROPERTY-kind Id"
+            )
         if not isinstance(self.label, str) or self.label == "":
             raise MalformedInputError(
                 f"Property.label must be a non-empty str, got {self.label!r}"

@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from core import Id, MalformedInputError
+from core import Id, IdKind, MalformedInputError
 
 from .object import OntologyObject
 
@@ -52,6 +52,8 @@ class Mapping(OntologyObject):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        if self.id.kind is not IdKind.ONTOLOGY_MAPPING:
+            raise MalformedInputError("Mapping.id must be an ONTOLOGY_MAPPING-kind Id")
         if not isinstance(self.source, Id):
             raise MalformedInputError(
                 f"Mapping.source must be an Id, got {self.source!r}"

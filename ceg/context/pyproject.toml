@@ -1,0 +1,12 @@
+[project]
+name = "ceg-context"
+version = "0.1.0"
+description = "CEG context module: structured applicability conditions and context comparison"
+requires-python = ">=3.10"
+# Context consumes the canonical core and ontology contracts.
+dependencies = ["ceg-core", "ceg-ontology"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core", "../ontology"]
+testpaths = ["tests"]
+addopts = "-q"

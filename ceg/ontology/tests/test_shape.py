@@ -1,24 +1,45 @@
-"""Tests for Shape and semantic-constraint validation (SHACL-flavoured)."""
+"""Tests for shapes and the auditable ontology validation boundary."""
+
+from datetime import datetime, timezone
 
 import pytest
-from conftest import ent, prov
-from core import MalformedInputError, UnsupportedSemanticsError, Version
+from conftest import activity_id, ent, property_id, prov, shape_id
+from core import (
+    Id,
+    IdKind,
+    MalformedInputError,
+    MissingProvenanceError,
+    ResourceLimitError,
+    UnsupportedSemanticsError,
+    Version,
+)
 
 from ontology import (
     Constraint,
+    ConstraintViolation,
+    PropertyValues,
     Shape,
     ShapeStatus,
+    ValidationActivity,
     ValidationOutcome,
     ValidationResult,
+    ValidationSubject,
+    ViolationCode,
     validate_shape,
 )
+
+NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+HAS_AGE = property_id("has_age")
+HAS_NAME = property_id("has_name")
+CONTEXT = Id(IdKind.CONTEXT, "adult-us-2026")
 
 
 def make_shape(constraints=(), label="person", **kw):
     base = {
-        "id": ent("s1"),
-        "version": Version(1, 0, 0),
-        "provenance": prov(),
+        "id": shape_id("s1"),
+        "version": Version(1),
+        "provenance": prov("shape-prov"),
+        "timestamp": NOW,
         "label": label,
         "constraints": constraints,
     }
@@ -26,13 +47,39 @@ def make_shape(constraints=(), label="person", **kw):
     return Shape(**base)
 
 
-HAS_AGE = ent("has_age")  # property id; values key is its value str
-HAS_NAME = ent("has_name")
+def make_subject(subject_id="subject-1", properties=(), context=CONTEXT, **kw):
+    base = {
+        "id": ent(subject_id),
+        "version": Version(3, 2),
+        "provenance": prov(f"{subject_id}-prov"),
+        "timestamp": NOW,
+        "context": context,
+        "properties": properties,
+    }
+    base.update(kw)
+    return ValidationSubject(**base)
 
 
-class TestConstraint:
+def make_activity(activity_value="activity-1", **kw):
+    base = {
+        "id": activity_id(activity_value),
+        "version": Version(2, 1),
+        "provenance": prov(f"{activity_value}-prov"),
+        "timestamp": NOW,
+        "method": "ceg.ontology.shape",
+    }
+    base.update(kw)
+    return ValidationActivity(**base)
+
+
+def validate(shape, properties=(), **kw):
+    return validate_shape(
+        shape, make_subject(properties=properties), make_activity(**kw)
+    )
+
+
+class TestConstraintAndShape:
     def test_underspecified_constraint_rejected(self):
-        # None of min_count/max_count/datatype set -> malformed, not accepted.
         with pytest.raises(MalformedInputError):
             Constraint(property=HAS_AGE)
 
@@ -40,137 +87,164 @@ class TestConstraint:
         with pytest.raises(MalformedInputError):
             Constraint(property="has_age", min_count=1)  # type: ignore[arg-type]
 
-    def test_bool_count_rejected_as_adversarial(self):
+    def test_bool_and_negative_counts_rejected(self):
         with pytest.raises(MalformedInputError):
             Constraint(property=HAS_AGE, min_count=True)  # type: ignore[arg-type]
-
-    def test_negative_count_rejected(self):
         with pytest.raises(MalformedInputError):
             Constraint(property=HAS_AGE, min_count=-1)
-
-    def test_unsupported_datatype_is_unsupported_semantics(self):
-        with pytest.raises(UnsupportedSemanticsError):
-            Constraint(property=HAS_AGE, datatype="anyURI")
-
-    def test_valid_constraint(self):
-        c = Constraint(property=HAS_AGE, min_count=1, datatype="integer")
-        assert c.property == HAS_AGE
-        assert c.min_count == 1
-        assert c.datatype == "integer"
 
     def test_min_count_cannot_exceed_max_count(self):
         with pytest.raises(MalformedInputError):
             Constraint(property=HAS_AGE, min_count=2, max_count=1)
 
+    def test_unsupported_datatype_is_typed_failure(self):
+        with pytest.raises(UnsupportedSemanticsError):
+            Constraint(property=HAS_AGE, datatype="anyURI")
 
-class TestShape:
-    def test_valid_shape(self):
-        s = make_shape(constraints=(Constraint(property=HAS_AGE, min_count=1),))
-        assert s.label == "person"
-        assert s.status is ShapeStatus.PROPOSED
-        assert len(s.constraints) == 1
+    def test_shape_is_immutable_and_bounded(self):
+        shape = make_shape((Constraint(property=HAS_AGE, min_count=1),))
+        assert shape.status is ShapeStatus.PROPOSED
+        with pytest.raises(ResourceLimitError):
+            make_shape(
+                tuple(
+                    Constraint(property=property_id(f"p-{index}"), min_count=1)
+                    for index in range(10_001)
+                )
+            )
 
-    def test_empty_label_rejected(self):
+
+class TestValidationInputs:
+    def test_subject_preserves_identity_version_context_and_provenance(self):
+        subject = make_subject(
+            properties=(PropertyValues(HAS_AGE, (25,)),),
+        )
+        assert subject.id == ent("subject-1")
+        assert subject.version == Version(3, 2)
+        assert subject.context == CONTEXT
+        assert subject.provenance == prov("subject-1-prov")
+        assert subject.values_for(HAS_AGE) == (25,)
+
+    def test_wrong_kind_property_cannot_collide_by_raw_value(self):
         with pytest.raises(MalformedInputError):
-            make_shape(label="")
+            PropertyValues(Id(IdKind.CLAIM, HAS_AGE.value), (1,))
 
-    def test_non_tuple_constraints_rejected(self):
-        with pytest.raises(MalformedInputError):
-            make_shape(constraints=[Constraint(property=HAS_AGE, min_count=1)])  # type: ignore[arg-type]
+    def test_duplicate_canonical_property_rejected(self):
+        with pytest.raises(MalformedInputError, match="duplicate"):
+            make_subject(
+                properties=(
+                    PropertyValues(HAS_AGE, (1,)),
+                    PropertyValues(HAS_AGE, (2,)),
+                )
+            )
 
-    def test_non_constraint_element_rejected(self):
+    def test_property_values_are_typed_and_bounded(self):
         with pytest.raises(MalformedInputError):
-            make_shape(constraints=("nope",))  # type: ignore[arg-type]
+            PropertyValues(HAS_AGE, [1])  # type: ignore[arg-type]
+        with pytest.raises(ResourceLimitError):
+            PropertyValues(HAS_AGE, tuple(range(10_001)))
+
+    def test_missing_activity_provenance_is_typed_failure(self):
+        with pytest.raises(MissingProvenanceError):
+            make_activity(provenance=None)
 
 
 class TestValidateShape:
-    def test_pass_when_constraints_satisfied(self):
-        s = make_shape(
-            constraints=(Constraint(property=HAS_AGE, min_count=1, datatype="integer"),)
+    def test_pass_and_full_audit_envelope(self):
+        shape = make_shape(
+            (Constraint(property=HAS_AGE, min_count=1, datatype="integer"),)
         )
-        r = validate_shape(s, {"has_age": (25,)})
-        assert r.outcome is ValidationOutcome.PASS
-        assert r.passed
-        assert r.violations == ()
+        subject = make_subject(properties=(PropertyValues(HAS_AGE, (25,)),))
+        activity = make_activity()
+        result = validate_shape(shape, subject, activity)
 
-    def test_fail_on_missing_required_property(self):
-        s = make_shape(constraints=(Constraint(property=HAS_AGE, min_count=1),))
-        r = validate_shape(s, {"has_name": ("x",)})
-        assert r.outcome is ValidationOutcome.FAIL
-        assert not r.passed
-        assert len(r.violations) == 1
-        assert "has_age" in r.violations[0]
+        assert result.outcome is ValidationOutcome.PASS
+        assert result.passed
+        assert result.shape == shape.id
+        assert result.subject == subject.id
+        assert result.subject_version == subject.version
+        assert result.context == subject.context
+        assert result.activity == activity.id
+        assert result.method == activity.method
+        assert result.version == activity.version
+        assert result.provenance == activity.provenance
+        assert result.timestamp == activity.timestamp
+        assert result.provenance != shape.provenance
 
-    def test_fail_on_max_count_exceeded(self):
-        s = make_shape(constraints=(Constraint(property=HAS_NAME, max_count=2),))
-        r = validate_shape(s, {"has_name": ("a", "b", "c")})
-        assert r.outcome is ValidationOutcome.FAIL
+    def test_structured_min_count_violation(self):
+        shape = make_shape((Constraint(property=HAS_AGE, min_count=1),))
+        result = validate(shape)
+        assert result.outcome is ValidationOutcome.FAIL
+        assert result.violations == (
+            ConstraintViolation(
+                property=HAS_AGE,
+                constraint_index=0,
+                code=ViolationCode.MIN_COUNT,
+                message="expected at least 1, got 0",
+            ),
+        )
 
-    def test_fail_on_wrong_datatype(self):
-        s = make_shape(constraints=(Constraint(property=HAS_AGE, datatype="integer"),))
-        # bool is an int subclass; must be rejected as adversarial.
-        r = validate_shape(s, {"has_age": (True,)})
-        assert r.outcome is ValidationOutcome.FAIL
+    def test_structured_max_count_and_datatype_violations(self):
+        shape = make_shape(
+            (
+                Constraint(property=HAS_NAME, max_count=1),
+                Constraint(property=HAS_AGE, datatype="integer"),
+            )
+        )
+        result = validate(
+            shape,
+            (
+                PropertyValues(HAS_NAME, ("a", "b")),
+                PropertyValues(HAS_AGE, (True,)),
+            ),
+        )
+        assert [item.code for item in result.violations] == [
+            ViolationCode.MAX_COUNT,
+            ViolationCode.DATATYPE,
+        ]
+        assert [item.property for item in result.violations] == [HAS_NAME, HAS_AGE]
 
-    def test_pass_on_boolean_datatype(self):
-        s = make_shape(constraints=(Constraint(property=HAS_NAME, datatype="boolean"),))
-        r = validate_shape(s, {"has_name": (True,)})
-        assert r.outcome is ValidationOutcome.PASS
+    def test_unknown_is_a_provenance_bearing_result(self):
+        result = validate(make_shape())
+        assert isinstance(result, ValidationResult)
+        assert result.outcome is ValidationOutcome.UNKNOWN
+        assert result.uncertainty is not None
+        assert not result.passed
 
-    def test_decimal_accepts_int_and_float_rejects_bool(self):
-        s = make_shape(constraints=(Constraint(property=HAS_AGE, datatype="decimal"),))
-        assert validate_shape(s, {"has_age": (2.5,)}).outcome is ValidationOutcome.PASS
-        assert validate_shape(s, {"has_age": (2,)}).outcome is ValidationOutcome.PASS
-        assert validate_shape(s, {"has_age": (True,)}).outcome is ValidationOutcome.FAIL
+    def test_different_subjects_with_same_outcome_have_distinct_activities(self):
+        shape = make_shape((Constraint(property=HAS_AGE, min_count=1),))
+        first = validate_shape(
+            shape,
+            make_subject("first", (PropertyValues(HAS_AGE, (1,)),)),
+            make_activity("validate-first"),
+        )
+        second = validate_shape(
+            shape,
+            make_subject("second", (PropertyValues(HAS_AGE, (2,)),)),
+            make_activity("validate-second"),
+        )
+        assert first.outcome is second.outcome is ValidationOutcome.PASS
+        assert first.id != second.id
+        assert first.activity != second.activity
 
-    def test_unknown_when_shape_underspecified(self):
-        # No constraints -> abstain (UNKNOWN), never a guessed verdict.
-        s = make_shape(constraints=())
-        r = validate_shape(s, {})
-        assert r.outcome is ValidationOutcome.UNKNOWN
-        assert not r.passed
-        assert r.uncertainty is not None
+    def test_same_immutable_request_is_idempotent(self):
+        shape = make_shape((Constraint(property=HAS_AGE, min_count=1),))
+        subject = make_subject(properties=(PropertyValues(HAS_AGE, (1,)),))
+        activity = make_activity()
+        assert validate_shape(shape, subject, activity) == validate_shape(
+            shape, subject, activity
+        )
 
-    def test_unknown_is_a_result_not_an_error(self):
-        s = make_shape(constraints=())
-        r = validate_shape(s, {})
-        assert isinstance(r, ValidationResult)
+    def test_shape_and_activity_provenance_must_be_distinct(self):
+        shape = make_shape()
+        activity = make_activity(provenance=shape.provenance)
+        with pytest.raises(MalformedInputError, match="distinct"):
+            validate_shape(shape, make_subject(), activity)
 
-    def test_result_carries_provenance_and_version(self):
-        s = make_shape(constraints=(Constraint(property=HAS_AGE, min_count=1),))
-        r = validate_shape(s, {"has_age": (25,)})
-        assert r.provenance == s.provenance
-        assert r.version == s.version
-        assert r.shape == s.id
-
-    def test_deterministic_and_idempotent(self):
-        s = make_shape(constraints=(Constraint(property=HAS_AGE, min_count=1),))
-        r1 = validate_shape(s, {"has_age": (25,)})
-        r2 = validate_shape(s, {"has_age": (25,)})
-        assert r1 == r2
-        assert r1.id == r2.id
-
-    def test_non_shape_rejected(self):
+    @pytest.mark.parametrize("bad", [None, {}, []])
+    def test_raw_mappings_and_bad_subjects_are_rejected(self, bad):
         with pytest.raises(MalformedInputError):
-            validate_shape("not a shape", {})  # type: ignore[arg-type]
+            validate_shape(make_shape(), bad, make_activity())
 
-    def test_non_mapping_rejected(self):
-        s = make_shape()
+    def test_non_activity_rejected(self):
         with pytest.raises(MalformedInputError):
-            validate_shape(s, [])  # type: ignore[arg-type]
-
-    @pytest.mark.parametrize(
-        ("values", "expected_fragment"),
-        [
-            ({1: (25,)}, "property keys"),
-            ({"": (25,)}, "property keys"),
-            ({"has_age": [25]}, "property values"),
-            ({"has_age": "25"}, "property values"),
-        ],
-    )
-    def test_malformed_property_value_container_rejected(
-        self, values, expected_fragment
-    ):
-        s = make_shape(constraints=(Constraint(property=HAS_AGE, min_count=1),))
-        with pytest.raises(MalformedInputError, match=expected_fragment):
-            validate_shape(s, values)
+            validate_shape(make_shape(), make_subject(), {})

@@ -1,0 +1,12 @@
+[project]
+name = "ceg-provenance"
+version = "0.1.0"
+description = "CEG provenance module: append-only lineage of entities, activities, agents, and derivations"
+requires-python = ">=3.10"
+# No runtime dependencies beyond core: provenance imports only the ceg-core package and stdlib.
+dependencies = ["ceg-core"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core"]
+testpaths = ["tests"]
+addopts = "-q"

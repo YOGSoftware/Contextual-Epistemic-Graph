@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 from datetime import datetime, timezone
 
 import pytest
-from conftest import ent, prov
+from conftest import ent, prov, term_id
 from core import (
     MalformedInputError,
     MissingProvenanceError,
@@ -17,7 +17,7 @@ from ontology import Term, Uncertainty
 
 def make_term(**kw):
     base = {
-        "id": ent("t1"),
+        "id": term_id("t1"),
         "version": Version(1, 0, 0),
         "provenance": prov(),
         "label": "lion",
@@ -29,7 +29,7 @@ def make_term(**kw):
 class TestEnvelopeInvariants:
     def test_result_carries_identity_version_provenance_time(self):
         t = make_term()
-        assert t.id == ent("t1")
+        assert t.id == term_id("t1")
         assert t.version == Version(1, 0, 0)
         assert isinstance(t.provenance, ProvenanceRef)
         assert t.timestamp is not None
@@ -37,7 +37,7 @@ class TestEnvelopeInvariants:
     def test_missing_provenance_is_typed_failure(self):
         with pytest.raises(MissingProvenanceError):
             Term(
-                id=ent("t1"),
+                id=term_id("t1"),
                 version=Version(1, 0, 0),
                 provenance=None,  # type: ignore[arg-type]
                 label="lion",
@@ -46,7 +46,7 @@ class TestEnvelopeInvariants:
     def test_wrong_provenance_type_is_malformed(self):
         with pytest.raises(MalformedInputError):
             Term(
-                id=ent("t1"),
+                id=term_id("t1"),
                 version=Version(1, 0, 0),
                 provenance=ent("not_a_prov"),  # type: ignore[arg-type]
                 label="lion",
@@ -64,7 +64,7 @@ class TestEnvelopeInvariants:
     def test_non_version_is_malformed(self):
         with pytest.raises(MalformedInputError):
             Term(
-                id=ent("t1"),
+                id=term_id("t1"),
                 version="1.0",  # type: ignore[arg-type]
                 provenance=prov(),
                 label="lion",

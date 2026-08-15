@@ -1,42 +1,49 @@
-"""Shape: a SHACL-aligned semantic constraint, and validation against it.
+"""SHACL-flavoured shapes and auditable validation contracts.
 
-A :class:`Shape` is a vocabulary record carrying :class:`Constraint` objects
-that express property cardinality and datatype constraints (SHACL-flavoured
-[W3C-SHACL-2017]). Validation against a set of property values yields a
-:class:`ValidationResult` with an outcome:
-
-- ``PASS`` — every constraint is satisfied;
-- ``FAIL`` — at least one constraint is violated (a typed result, not an error);
-- ``UNKNOWN`` — the shape is underspecified (no constraints), so the module
-  abstains rather than guessing a verdict ("unknown is valid").
-
-Constraint validation is deterministic over the supplied values. An
-underspecified constraint (none of min_count/max_count/datatype set) is
-malformed input, rejected at construction.
+Validation is deterministic over immutable, identified inputs. A subject owns
+canonical property IDs and an explicit context reference; a separate activity
+owns the validation method/version, provenance, and time. Results preserve both
+identities and return structured violations.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 
-from core import Id, IdKind, MalformedInputError, UnsupportedSemanticsError
+from core import (
+    Id,
+    IdKind,
+    MalformedInputError,
+    ResourceLimitError,
+    UnsupportedSemanticsError,
+    Version,
+)
 
 from .object import OntologyObject
 from .uncertainty import Uncertainty
 
 __all__ = [
     "Constraint",
+    "ConstraintViolation",
+    "PropertyValues",
     "Shape",
     "ShapeStatus",
+    "ValidationActivity",
     "ValidationOutcome",
     "ValidationResult",
+    "ValidationSubject",
+    "ViolationCode",
     "validate_shape",
 ]
 
-# Supported datatype labels for constraint validation.
 SUPPORTED_DATATYPES = frozenset({"string", "integer", "decimal", "boolean"})
+MAX_PROPERTIES = 1_024
+MAX_VALUES_PER_PROPERTY = 10_000
+MAX_CONSTRAINTS = 10_000
+MAX_VIOLATIONS = 10_000
+MAX_METHOD_LENGTH = 256
+MAX_MESSAGE_LENGTH = 1_024
 
 
 class ShapeStatus(Enum):
@@ -52,14 +59,14 @@ class ValidationOutcome(Enum):
     UNKNOWN = "unknown"
 
 
+class ViolationCode(Enum):
+    MIN_COUNT = "min_count"
+    MAX_COUNT = "max_count"
+    DATATYPE = "datatype"
+
+
 @dataclass(frozen=True)
 class Constraint:
-    """A single property constraint on a shape.
-
-    At least one of ``min_count``/``max_count``/``datatype`` must be set; a
-    constraint with none is underspecified and is rejected as malformed input.
-    """
-
     property: Id
     min_count: int | None = None
     max_count: int | None = None
@@ -69,6 +76,10 @@ class Constraint:
         if not isinstance(self.property, Id):
             raise MalformedInputError(
                 f"Constraint.property must be an Id, got {self.property!r}"
+            )
+        if self.property.kind is not IdKind.ONTOLOGY_PROPERTY:
+            raise MalformedInputError(
+                "Constraint.property must be an ONTOLOGY_PROPERTY-kind Id"
             )
         for name, value in (
             ("min_count", self.min_count),
@@ -115,6 +126,8 @@ class Shape(OntologyObject):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        if self.id.kind is not IdKind.ONTOLOGY_SHAPE:
+            raise MalformedInputError("Shape.id must be an ONTOLOGY_SHAPE-kind Id")
         if not isinstance(self.label, str) or self.label == "":
             raise MalformedInputError(
                 f"Shape.label must be a non-empty str, got {self.label!r}"
@@ -130,37 +143,177 @@ class Shape(OntologyObject):
                 f"Shape.constraints must be a tuple of Constraint, "
                 f"got {self.constraints!r}"
             )
+        if len(self.constraints) > MAX_CONSTRAINTS:
+            raise ResourceLimitError(f"Shape exceeds {MAX_CONSTRAINTS} constraints")
         if not isinstance(self.status, ShapeStatus):
             raise MalformedInputError(
                 f"Shape.status must be a ShapeStatus, got {self.status!r}"
             )
 
 
-@dataclass(frozen=True, kw_only=True)
-class ValidationResult(OntologyObject):
-    """The versioned result of validating a shape against property values."""
+@dataclass(frozen=True)
+class PropertyValues:
+    """Values for one canonical property identity."""
 
-    shape: Id
-    outcome: ValidationOutcome
-    violations: tuple[str, ...] = ()
+    property: Id
+    values: tuple[object, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.property, Id):
+            raise MalformedInputError(
+                f"PropertyValues.property must be an Id, got {self.property!r}"
+            )
+        if self.property.kind is not IdKind.ONTOLOGY_PROPERTY:
+            raise MalformedInputError(
+                "PropertyValues.property must be an ONTOLOGY_PROPERTY-kind Id"
+            )
+        if not isinstance(self.values, tuple):
+            raise MalformedInputError(
+                f"PropertyValues.values must be a tuple, got {self.values!r}"
+            )
+        if len(self.values) > MAX_VALUES_PER_PROPERTY:
+            raise ResourceLimitError(
+                f"PropertyValues exceeds {MAX_VALUES_PER_PROPERTY} values"
+            )
+
+
+@dataclass(frozen=True, kw_only=True)
+class ValidationSubject(OntologyObject):
+    """An immutable, versioned data subject supplied to shape validation."""
+
+    context: Id | None
+    properties: tuple[PropertyValues, ...] = ()
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        if not isinstance(self.shape, Id):
+        if self.id.kind is not IdKind.ENTITY:
+            raise MalformedInputError("ValidationSubject.id must be an ENTITY-kind Id")
+        if self.context is not None and not isinstance(self.context, Id):
             raise MalformedInputError(
-                f"ValidationResult.shape must be an Id, got {self.shape!r}"
+                f"ValidationSubject.context must be an Id or None, got {self.context!r}"
             )
-        if not isinstance(self.outcome, ValidationOutcome):
-            raise MalformedInputError(
-                f"ValidationResult.outcome must be a ValidationOutcome, "
-                f"got {self.outcome!r}"
-            )
-        if not isinstance(self.violations, tuple) or not all(
-            isinstance(v, str) for v in self.violations
+        if not isinstance(self.properties, tuple) or not all(
+            isinstance(item, PropertyValues) for item in self.properties
         ):
             raise MalformedInputError(
-                f"ValidationResult.violations must be a tuple of str, "
-                f"got {self.violations!r}"
+                "ValidationSubject.properties must be a tuple of PropertyValues"
+            )
+        if len(self.properties) > MAX_PROPERTIES:
+            raise ResourceLimitError(
+                f"ValidationSubject exceeds {MAX_PROPERTIES} properties"
+            )
+        identities = tuple(item.property for item in self.properties)
+        if len(set(identities)) != len(identities):
+            raise MalformedInputError(
+                "ValidationSubject contains duplicate canonical property IDs"
+            )
+
+    def values_for(self, property_id: Id) -> tuple[object, ...]:
+        for item in self.properties:
+            if item.property == property_id:
+                return item.values
+        return ()
+
+
+@dataclass(frozen=True, kw_only=True)
+class ValidationActivity(OntologyObject):
+    """The distinct activity that performs one validation assessment."""
+
+    method: str
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.id.kind is not IdKind.ACTIVITY:
+            raise MalformedInputError(
+                "ValidationActivity.id must be an ACTIVITY-kind Id"
+            )
+        if not isinstance(self.method, str) or self.method == "":
+            raise MalformedInputError(
+                f"ValidationActivity.method must be a non-empty str, got {self.method!r}"
+            )
+        if len(self.method) > MAX_METHOD_LENGTH:
+            raise ResourceLimitError(
+                f"ValidationActivity.method exceeds {MAX_METHOD_LENGTH} chars"
+            )
+
+
+@dataclass(frozen=True)
+class ConstraintViolation:
+    """A machine-readable violation; message is presentation-only detail."""
+
+    property: Id
+    constraint_index: int
+    code: ViolationCode
+    message: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.property, Id):
+            raise MalformedInputError(
+                f"ConstraintViolation.property must be an Id, got {self.property!r}"
+            )
+        if (
+            isinstance(self.constraint_index, bool)
+            or not isinstance(self.constraint_index, int)
+            or self.constraint_index < 0
+        ):
+            raise MalformedInputError(
+                "ConstraintViolation.constraint_index must be a non-negative int"
+            )
+        if not isinstance(self.code, ViolationCode):
+            raise MalformedInputError(
+                f"ConstraintViolation.code must be a ViolationCode, got {self.code!r}"
+            )
+        if not isinstance(self.message, str) or self.message == "":
+            raise MalformedInputError(
+                "ConstraintViolation.message must be a non-empty str"
+            )
+        if len(self.message) > MAX_MESSAGE_LENGTH:
+            raise ResourceLimitError(
+                f"ConstraintViolation.message exceeds {MAX_MESSAGE_LENGTH} chars"
+            )
+
+
+@dataclass(frozen=True, kw_only=True)
+class ValidationResult(OntologyObject):
+    shape: Id
+    subject: Id
+    subject_version: Version
+    context: Id | None
+    activity: Id
+    method: str
+    outcome: ValidationOutcome
+    violations: tuple[ConstraintViolation, ...] = ()
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.id.kind is not IdKind.RESULT:
+            raise MalformedInputError("ValidationResult.id must be a RESULT-kind Id")
+        for name, value in (
+            ("shape", self.shape),
+            ("subject", self.subject),
+            ("activity", self.activity),
+        ):
+            if not isinstance(value, Id):
+                raise MalformedInputError(
+                    f"ValidationResult.{name} must be an Id, got {value!r}"
+                )
+        if not isinstance(self.subject_version, Version):
+            raise MalformedInputError(
+                "ValidationResult.subject_version must be a Version"
+            )
+        if self.context is not None and not isinstance(self.context, Id):
+            raise MalformedInputError("ValidationResult.context must be an Id or None")
+        if not isinstance(self.method, str) or self.method == "":
+            raise MalformedInputError("ValidationResult.method must be a non-empty str")
+        if not isinstance(self.outcome, ValidationOutcome):
+            raise MalformedInputError(
+                "ValidationResult.outcome must be a ValidationOutcome"
+            )
+        if not isinstance(self.violations, tuple) or not all(
+            isinstance(item, ConstraintViolation) for item in self.violations
+        ):
+            raise MalformedInputError(
+                "ValidationResult.violations must be a tuple of ConstraintViolation"
             )
 
     @property
@@ -172,7 +325,6 @@ def _matches(datatype: str, value: object) -> bool:
     if datatype == "string":
         return isinstance(value, str)
     if datatype == "integer":
-        # bool is an int subclass; reject as adversarial.
         return isinstance(value, int) and not isinstance(value, bool)
     if datatype == "decimal":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -181,76 +333,111 @@ def _matches(datatype: str, value: object) -> bool:
     raise UnsupportedSemanticsError(f"unsupported datatype {datatype!r}")
 
 
-def validate_shape(
-    shape: Shape, values: Mapping[str, tuple[object, ...]]
-) -> ValidationResult:
-    """Validate ``shape`` against property ``values``.
+def _result_id(activity: ValidationActivity) -> Id:
+    return Id(
+        IdKind.RESULT,
+        f"validation-result:{activity.id.kind.value}:{activity.id.value}",
+    )
 
-    Deterministic over the inputs. Returns a versioned :class:`ValidationResult`
-    whose provenance anchors to the shape's provenance record (no provenance
-    module exists to mint a fresh event) and whose id is derived deterministically
-    from the shape id and outcome (idempotent: identical inputs yield identical
-    result identity).
-    """
+
+def validate_shape(
+    shape: Shape,
+    subject: ValidationSubject,
+    activity: ValidationActivity,
+) -> ValidationResult:
+    """Validate an identified subject under a distinct auditable activity."""
+
     if not isinstance(shape, Shape):
         raise MalformedInputError(
             f"validate_shape shape must be a Shape, got {shape!r}"
         )
-    if not isinstance(values, Mapping):
+    if not isinstance(subject, ValidationSubject):
         raise MalformedInputError(
-            f"validate_shape values must be a Mapping, got {values!r}"
+            f"validate_shape subject must be a ValidationSubject, got {subject!r}"
         )
-    for key, supplied_values in values.items():
-        if not isinstance(key, str) or key == "":
-            raise MalformedInputError(
-                f"validate_shape property keys must be non-empty str, got {key!r}"
-            )
-        if not isinstance(supplied_values, tuple):
-            raise MalformedInputError(
-                "validate_shape property values must be tuples, "
-                f"got {supplied_values!r} for {key!r}"
-            )
+    if not isinstance(activity, ValidationActivity):
+        raise MalformedInputError(
+            f"validate_shape activity must be a ValidationActivity, got {activity!r}"
+        )
+    if activity.provenance == shape.provenance:
+        raise MalformedInputError(
+            "validation activity provenance must be distinct from shape provenance"
+        )
+
+    def make_result(
+        outcome: ValidationOutcome,
+        violations: tuple[ConstraintViolation, ...] = (),
+        uncertainty: Uncertainty | None = None,
+    ) -> ValidationResult:
+        return ValidationResult(
+            id=_result_id(activity),
+            shape=shape.id,
+            subject=subject.id,
+            subject_version=subject.version,
+            context=subject.context,
+            activity=activity.id,
+            method=activity.method,
+            outcome=outcome,
+            violations=violations,
+            version=activity.version,
+            provenance=activity.provenance,
+            timestamp=activity.timestamp,
+            uncertainty=uncertainty,
+        )
 
     if len(shape.constraints) == 0:
-        # Underspecified shape: abstain, do not guess.
-        return ValidationResult(
-            id=Id(IdKind.ENTITY, f"{shape.id.value}#validate:unknown"),
-            shape=shape.id,
-            outcome=ValidationOutcome.UNKNOWN,
-            version=shape.version,
-            provenance=shape.provenance,
-            timestamp=shape.timestamp,
+        return make_result(
+            ValidationOutcome.UNKNOWN,
             uncertainty=Uncertainty(
                 f"shape {shape.id} has no constraints; outcome unknown"
             ),
         )
 
-    violations: list[str] = []
-    for c in shape.constraints:
-        prop_name = c.property.value
-        vals = values.get(prop_name, ())
-        if c.min_count is not None and len(vals) < c.min_count:
-            violations.append(
-                f"{prop_name}: expected at least {c.min_count}, got {len(vals)}"
+    violations: list[ConstraintViolation] = []
+
+    def add_violation(violation: ConstraintViolation) -> None:
+        if len(violations) >= MAX_VIOLATIONS:
+            raise ResourceLimitError(f"validation exceeds {MAX_VIOLATIONS} violations")
+        violations.append(violation)
+
+    for index, constraint in enumerate(shape.constraints):
+        values = subject.values_for(constraint.property)
+        if constraint.min_count is not None and len(values) < constraint.min_count:
+            add_violation(
+                ConstraintViolation(
+                    property=constraint.property,
+                    constraint_index=index,
+                    code=ViolationCode.MIN_COUNT,
+                    message=(
+                        f"expected at least {constraint.min_count}, got {len(values)}"
+                    ),
+                )
             )
-        if c.max_count is not None and len(vals) > c.max_count:
-            violations.append(
-                f"{prop_name}: expected at most {c.max_count}, got {len(vals)}"
+        if constraint.max_count is not None and len(values) > constraint.max_count:
+            add_violation(
+                ConstraintViolation(
+                    property=constraint.property,
+                    constraint_index=index,
+                    code=ViolationCode.MAX_COUNT,
+                    message=(
+                        f"expected at most {constraint.max_count}, got {len(values)}"
+                    ),
+                )
             )
-        if c.datatype is not None:
-            for v in vals:
-                if not _matches(c.datatype, v):
-                    violations.append(
-                        f"{prop_name}: value {v!r} does not match datatype {c.datatype}"
+        if constraint.datatype is not None:
+            for value in values:
+                if not _matches(constraint.datatype, value):
+                    add_violation(
+                        ConstraintViolation(
+                            property=constraint.property,
+                            constraint_index=index,
+                            code=ViolationCode.DATATYPE,
+                            message=(
+                                f"value {value!r} does not match datatype "
+                                f"{constraint.datatype}"
+                            ),
+                        )
                     )
 
     outcome = ValidationOutcome.FAIL if violations else ValidationOutcome.PASS
-    return ValidationResult(
-        id=Id(IdKind.ENTITY, f"{shape.id.value}#validate:{outcome.value}"),
-        shape=shape.id,
-        outcome=outcome,
-        violations=tuple(violations),
-        version=shape.version,
-        provenance=shape.provenance,
-        timestamp=shape.timestamp,
-    )
+    return make_result(outcome, tuple(violations))

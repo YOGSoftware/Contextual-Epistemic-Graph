@@ -9,3 +9,17 @@ Tests progress from unit and property tests to cross-module contract, adversaria
 Production modules must not silently depend on notebooks or exploratory research code. Experiments live under `research/`, record hypothesis/method/data/seed/environment/results/limitations, and graduate only after reproducibility, license/security review, stable interface design, tests, benchmark evidence, documentation, and an ADR where architecture changes.
 
 Cross-module contract changes begin with a conflict note and impact review. New research claims cite [References](REFERENCES.md). “Unknown” and rejected hypotheses are legitimate results.
+
+## Implemented module verification
+
+Run the current `core`, `ontology`, `provenance`, and `context` unit,
+cross-module integration, type, lint, and format gates from the repository root
+with:
+
+```text
+sh scripts/verify_core_ontology.sh
+```
+
+The runner uses each module's existing local virtual environment, runs the
+four-module integration contract, and writes mypy caches under `/tmp`; it does
+not install dependencies or invoke unfinished modules.

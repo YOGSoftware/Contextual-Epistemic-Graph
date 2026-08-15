@@ -1,7 +1,7 @@
 """Tests for Class and Property vocabulary entries."""
 
 import pytest
-from conftest import ent, prov
+from conftest import class_id, property_id, prov
 from core import MalformedInputError, Version
 
 from ontology import Class, ClassStatus, Property, PropertyKind, PropertyStatus
@@ -9,7 +9,7 @@ from ontology import Class, ClassStatus, Property, PropertyKind, PropertyStatus
 
 def make_class(label="Mammal", **kw):
     base = {
-        "id": ent("c1"),
+        "id": class_id("c1"),
         "version": Version(1, 0, 0),
         "provenance": prov(),
         "label": label,
@@ -20,7 +20,7 @@ def make_class(label="Mammal", **kw):
 
 def make_property(label="has_age", **kw):
     base = {
-        "id": ent("p1"),
+        "id": property_id("p1"),
         "version": Version(1, 0, 0),
         "provenance": prov(),
         "label": label,

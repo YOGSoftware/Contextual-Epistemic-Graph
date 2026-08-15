@@ -21,7 +21,7 @@ specification-only), so `core` also establishes the language/tooling convention.
 - `ceg/core/core/epistemic.py` — sealed `EpistemicState` set.
 - `ceg/core/core/relations.py` — `RelationKind` enum.
 - `ceg/core/core/provenance.py` — `ProvenanceRef` (minimal provenance anchor).
-- `ceg/core/tests/test_{ids,version,epistemic,relations,errors}.py` — 67 tests.
+- `ceg/core/tests/test_{ids,version,epistemic,relations,errors}.py` — 68 tests.
 - `ceg/core/.venv/` — project-local virtualenv (pytest 9.1.1, mypy, ruff).
 
 ## Public Interfaces
@@ -32,6 +32,8 @@ specification-only), so `core` also establishes the language/tooling convention.
 - `EpistemicState` — sealed base carrying `target/method/version/provenance/timestamp` (every derived state identifies inputs, method, version, and time). Subclasses: `CategoricalState(TruthValue)`, `ProbabilisticState(probability)`, `IntervalState(lower, upper)`, `ArgumentState(Acceptability)`, `UnresolvedState(reason)`.
 - `RelationKind` — canonical classifications from `docs/EXAMPLES.md` (DUPLICATES, PARAPHRASE, LEMMA, NOVEL_CLAIM, NEW_PROOF, REFINEMENT, NEW_CONTEXT, CONTRADICTION, CONTEXT_MISMATCH, APPROXIMATES, COMPATIBLE, COMPETING, UNRESOLVED, UNDERSPECIFIED, ATTRIBUTED, QUARANTINED).
 - `ProvenanceRef(record: Id)` — reference to a PROVENANCE-kind Id.
+- `IdKind` includes canonical ontology record, activity, derivation, and result
+  categories per ADR 0009; downstream constructors enforce them.
 - `CoreError` hierarchy: `MalformedInputError`, `AmbiguityError`, `MissingProvenanceError`, `UnsupportedSemanticsError`, `StaleVersionError`, `AdversarialInputError`, `ResourceLimitError`.
 
 ## Important Decisions
@@ -70,14 +72,14 @@ Setup: `python3 -m venv .venv && .venv/bin/python -m pip install pytest mypy ruf
 
 ## Verification Results
 
-- pytest: 67 passed.
+- pytest: 68 passed.
 - mypy: "Success: no issues found in 7 source files".
 - ruff check: "All checks passed!".
 - ruff format --check: "7 files already formatted".
 
 ## Known Limitations
 
-- `Versioned.timestamp` is not type-validated (only `EpistemicState.timestamp` is), a noted asymmetry; non-blocking.
+- Datetimes are type-validated but timezone awareness is not enforced.
 - `inputs` on `EpistemicState` is a trivial alias of `target` (API sugar).
 - `_now()` is duplicated in `version.py` and `epistemic.py` (harmless).
 - Equality of `Version` ignores `prerelease` (documented, tested).
@@ -90,7 +92,8 @@ Setup: `python3 -m venv .venv && .venv/bin/python -m pip install pytest mypy ruf
 
 ## Contract Changes
 
-None. Core has no upstream dependencies and no cross-module contract is affected. No ADR required.
+ADR 0009 expands the pre-release `IdKind` taxonomy and migrates completed
+modules away from overloaded `ENTITY`/`CONTEXT` activity and result IDs.
 
 ## Security Notes
 
@@ -103,7 +106,7 @@ None. Core has no upstream dependencies and no cross-module contract is affected
 
 | Requirement | Verdict | Evidence |
 |---|---|---|
-| Owned behavior works through public contracts | PASS | pytest 67/67; value types construct and validate through public interfaces |
+| Owned behavior works through public contracts | PASS | pytest 68/68; value types construct and validate through public interfaces |
 | Typed interfaces | PASS | mypy clean; frozen dataclasses + enums + generic `Versioned[T]` |
 | Tests at appropriate level | PASS | 67 tests across ids/version/epistemic/relations/errors incl. adversarial/security |
 | Invariants preserved (identity, uncertainty, provenance, unknown valid) | PASS | identity-preserving Ids; `UnresolvedState`/`TruthValue.UNKNOWN` valid; provenance required; probability never truth |

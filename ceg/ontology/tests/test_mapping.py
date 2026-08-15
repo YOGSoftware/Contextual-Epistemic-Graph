@@ -1,7 +1,7 @@
 """Tests for the Mapping (vocabulary alignment) value type."""
 
 import pytest
-from conftest import ent, prov
+from conftest import mapping_id, prov, term_id
 from core import MalformedInputError, Version
 
 from ontology import Mapping, MappingKind, MappingStatus
@@ -9,11 +9,11 @@ from ontology import Mapping, MappingKind, MappingStatus
 
 def make_mapping(source="t1", target="t2", kind=MappingKind.EQUIVALENT, **kw):
     base = {
-        "id": ent("m1"),
+        "id": mapping_id("m1"),
         "version": Version(1, 0, 0),
         "provenance": prov(),
-        "source": ent(source) if isinstance(source, str) else source,
-        "target": ent(target) if isinstance(target, str) else target,
+        "source": term_id(source) if isinstance(source, str) else source,
+        "target": term_id(target) if isinstance(target, str) else target,
         "kind": kind,
     }
     base.update(kw)
@@ -23,8 +23,8 @@ def make_mapping(source="t1", target="t2", kind=MappingKind.EQUIVALENT, **kw):
 class TestMappingConstruction:
     def test_valid_mapping(self):
         m = make_mapping()
-        assert m.source == ent("t1")
-        assert m.target == ent("t2")
+        assert m.source == term_id("t1")
+        assert m.target == term_id("t2")
         assert m.kind is MappingKind.EQUIVALENT
         assert m.status is MappingStatus.PROPOSED
 

@@ -43,6 +43,14 @@ class IdKind(Enum):
     REVIEW = "review"
     PROPOSAL = "proposal"
     DECISION = "decision"
+    ONTOLOGY_TERM = "ontology_term"
+    ONTOLOGY_CLASS = "ontology_class"
+    ONTOLOGY_PROPERTY = "ontology_property"
+    ONTOLOGY_SHAPE = "ontology_shape"
+    ONTOLOGY_MAPPING = "ontology_mapping"
+    ACTIVITY = "activity"
+    DERIVATION = "derivation"
+    RESULT = "result"
 
 
 @dataclass(frozen=True)
