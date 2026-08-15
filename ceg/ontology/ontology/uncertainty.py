@@ -1,0 +1,39 @@
+"""Uncertainty carried by ontology results.
+
+The ontology contract requires every immutable result to carry provenance,
+method/schema version, and uncertainty. :class:`Uncertainty` is a small,
+optional value: an explicit reason a result is not fully settled. Absence
+(``None``) means no stated uncertainty; it is not a claim of certainty.
+Abstention itself is represented by dedicated states (e.g. a mapping kind
+``UNKNOWN`` or a validation outcome ``UNKNOWN``), not by this note.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from core import MalformedInputError
+
+__all__ = ["Uncertainty"]
+
+
+@dataclass(frozen=True)
+class Uncertainty:
+    """An explicit statement that a result carries uncertainty.
+
+    ``reason`` is a non-empty description of what is unresolved. External text
+    is treated as untrusted, so the reason is validated (non-empty str).
+    """
+
+    reason: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.reason, str):
+            raise MalformedInputError(
+                f"Uncertainty.reason must be a str, got {self.reason!r}"
+            )
+        if self.reason == "":
+            raise MalformedInputError("Uncertainty.reason must not be empty")
+
+    def __str__(self) -> str:
+        return f"uncertain: {self.reason}"

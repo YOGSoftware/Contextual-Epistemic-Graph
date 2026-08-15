@@ -1,0 +1,12 @@
+[project]
+name = "ceg-ontology"
+version = "0.1.0"
+description = "CEG ontology module: shared vocabulary (terms, classes, properties, shapes, mappings) and semantic constraints"
+requires-python = ">=3.10"
+# No runtime dependencies beyond core: ontology imports only the ceg-core package and stdlib.
+dependencies = ["ceg-core"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core"]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,11 @@
+[project]
+name = "ceg-core"
+version = "0.1.0"
+description = "CEG core module: stable identifiers, versions, epistemic-state value types"
+requires-python = ">=3.10"
+# No runtime dependencies: core has no upstream dependencies and imports only stdlib.
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
