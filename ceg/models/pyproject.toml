@@ -1,0 +1,12 @@
+[project]
+name = "ceg-models"
+version = "0.1.0"
+description = "CEG models module: theories, assumptions, predictions, and validity domains"
+requires-python = ">=3.10"
+# Models consumes the canonical core, ontology, and context contracts.
+dependencies = ["ceg-core", "ceg-ontology", "ceg-context"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core", "../ontology", "../context"]
+testpaths = ["tests"]
+addopts = "-q"
