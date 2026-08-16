@@ -10,7 +10,7 @@ Specify and implement only this responsibility behind small, typed, versioned in
 
 ## Non-Goals
 
-Do not own persistence technology, API transport, unrelated domain policy, validation truth decisions, or economic incentives unless named in the mission.
+Do not make a persistence technology canonical domain policy, and do not own API transport, unrelated domain policy, validation truth decisions, or economic incentives unless named in the mission. Concrete adapters remain behind technology-neutral ports.
 
 ## Research Questions
 
@@ -18,7 +18,7 @@ Which semantics are stable? When must the module abstain? Which assumptions and 
 
 ## Domain Objects
 
-RepositoryAdapter; Record; Event; BlobRef; Snapshot.
+RepositoryAdapter; TransactionalRepositoryAdapter; MigrationAdapter; Record; Event; BlobRef; Snapshot; PayloadCodec; SchemaMigration; Principal; AuthorizationPolicy.
 
 ## Public Interfaces
 
@@ -46,7 +46,7 @@ No imports from downstream consumers, research, simulations, notebooks, API DTOs
 
 ## Data / Persistence Requirements
 
-Define ports and semantic records only. Storage is append/version oriented; derived indexes are reproducible and non-canonical.
+Define ports, semantic records, and adapters behind those ports. Storage is append/version oriented; derived indexes are reproducible and non-canonical. The bounded local SQLite adapter and migration contract are governed by ADR 0015.
 
 ## Failure Modes
 
@@ -78,9 +78,8 @@ Owned behavior works through public contracts; tests and benchmark gates pass; p
 
 ## Open Decisions
 
-Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs remain open until benchmarked; document rather than guess.
+Distributed/backend expansion, thresholds, aggregation, and performance tradeoffs remain open until benchmarked. SQLite is accepted only for the measured bounded local workload in ADR 0015.
 
 ## Cross-Module Contracts
 
 Consumes only domain-defined ports, core; serves API and applications. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-

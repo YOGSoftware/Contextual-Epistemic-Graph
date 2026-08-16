@@ -19,7 +19,7 @@ fixture work, not a failure of the bounded deterministic baseline.
 | `evidence` | PARTIAL | READY | Observation/copy/assessment revisions and structured dependence preserved; benchmark/golden fixtures staged; 75 tests |
 | `models` | PARTIAL | READY | Assumptions, ontology terms, full contexts, and approximation revisions preserved; benchmark staged; 48 tests |
 | `graph` | PARTIAL | READY | Typed structure, traversal, transformation, exact upstream references, and eight-module integration pass; benchmark staged; 112 tests |
-| `storage` | PARTIAL | READY | Immutable records/events/blobs, verified snapshots, revision-aware port/reference adapter, and eight-module round-trip pass; durable adapters/benchmark staged; 41 tests |
+| `storage` | PASS | READY | Immutable records/events/blobs, verified exact-revision snapshots, revision-aware reference and SQLite adapters, transactions, migrations, authorization, versioned codecs, benchmark, and durable eight-module manifest round-trip; 51 tests |
 
 ## Dependency and ownership audit
 
@@ -163,10 +163,10 @@ Final results:
 - evidence: **75 passed**; mypy and Ruff lint/format passed;
 - models: **48 passed**; mypy and Ruff lint/format passed;
 - graph: **112 passed**; mypy and Ruff lint/format passed;
-- storage: **41 passed**; mypy and Ruff lint/format passed;
+- storage: **51 passed**; mypy and Ruff lint/format passed;
 - eight-module integration: **5 passed**; Ruff lint/format passed.
 
-Total: **544 passing tests**. The models mypy run emits one informational note
+Total: **554 passing tests**. The models mypy run emits one informational note
 about an untyped test function body and reports no errors.
 
 ## Remaining risks
@@ -186,10 +186,9 @@ about an untyped test function body and reports no errors.
   revision. Exact anchor history is available through provenance queries; a
   repository-wide revision-pinned anchor reference would require a separate
   ADR.
-- Durable storage adapters must implement the domain ports and ADR 0012's
-  monotonic provenance-history contract. The implemented storage adapter is a
-  non-durable contract reference; transactions, migrations, access control,
-  backup/rollback, retention, and encryption remain staged.
+- SQLite now implements the durable ADR 0012/0014 contract for bounded local
+  workloads. Network concurrency, backup/restore drills, retention,
+  encryption-at-rest, replication, and online migration remain staged.
 - Storage payloads intentionally exclude mutable containers and opaque objects;
   durable codecs and schema migration must explicitly preserve the canonical
   snapshot digest contract.
@@ -198,7 +197,13 @@ about an untyped test function body and reports no errors.
 
 ## Recommended next repair task
 
-No substantial repair is required before the next module. The next storage
-task should be a benchmarked durable adapter/migration contract implementing
-ADR 0012 histories and ADR 0014 immutable payload/snapshot semantics, including
-transaction, rollback, provenance, authorization, and codec compatibility tests.
+The recommended storage repair has been completed under ADR 0015. The bounded
+local durable adapter now implements ADR 0012 histories and ADR 0014 payload/
+snapshot semantics with transactions, rollback, provenance-bearing migration
+audit, authorization, exact codec compatibility, benchmark evidence, and an
+eight-module durable revision-manifest integration test.
+
+Remaining storage work is deployment-oriented: representative concurrent
+PostgreSQL/distributed benchmarks, encryption-at-rest integration, retention,
+backup/restore drills, and object-body persistence. None blocks another domain
+module from using the current local durable contract.

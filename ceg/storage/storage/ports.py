@@ -9,6 +9,7 @@ immutable results. A point lookup of an unrecorded id/version returns ``None``
 appended records and are non-canonical derived indexes.
 """
 
+from contextlib import AbstractContextManager
 from datetime import datetime
 from typing import Protocol
 
@@ -16,7 +17,7 @@ from core import Id, ProvenanceRef, Version
 
 from .records import BlobRef, Event, Record, Snapshot
 
-__all__ = ["RepositoryAdapter"]
+__all__ = ["MigrationAdapter", "RepositoryAdapter", "TransactionalRepositoryAdapter"]
 
 
 class RepositoryAdapter(Protocol):
@@ -69,3 +70,20 @@ class RepositoryAdapter(Protocol):
     def blobs(self) -> tuple[BlobRef, ...]: ...
 
     def snapshots(self) -> tuple[Snapshot, ...]: ...
+
+
+class TransactionalRepositoryAdapter(RepositoryAdapter, Protocol):
+    """Repository whose commands can be grouped into an atomic unit."""
+
+    def transaction(self) -> AbstractContextManager[RepositoryAdapter]: ...
+
+
+class MigrationAdapter(Protocol):
+    """Explicit, authorized schema migration/rollback boundary."""
+
+    @property
+    def schema_version(self) -> int: ...
+
+    def migrate(self, target_version: int | None = None) -> int: ...
+
+    def rollback_schema(self, target_version: int) -> int: ...

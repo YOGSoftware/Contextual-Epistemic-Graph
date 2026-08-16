@@ -53,7 +53,16 @@ from provenance import (
     ProvenanceAnchor,
     ProvenanceEntity,
 )
-from storage import BlobRef, Event, InMemoryRepositoryAdapter, Record
+from storage import (
+    BlobRef,
+    Event,
+    InMemoryRepositoryAdapter,
+    Principal,
+    Record,
+    RoleAuthorizationPolicy,
+    SQLiteRepositoryAdapter,
+    StorageAction,
+)
 
 NOW = datetime(2026, 8, 15, tzinfo=timezone.utc)
 
@@ -420,7 +429,7 @@ def test_provenance_history_pins_ontology_activity_and_entity_revisions():
     assert lineage.derivations(derivation.derived) == (derivation,)
 
 
-def test_graph_and_storage_preserve_completed_module_revisions_and_lineage():
+def test_graph_and_storage_preserve_completed_module_revisions_and_lineage(tmp_path):
     lineage = InMemoryLineageStore()
     lineage.append_anchor(anchor("root"))
     for value in (
@@ -664,3 +673,42 @@ def test_graph_and_storage_preserve_completed_module_revisions_and_lineage():
     assert snapshot.events == (event,)
     assert snapshot.blobs == (blob,)
     assert len(snapshot.digest) == 64
+
+    # The durable boundary uses a safe structural manifest rather than unsafe
+    # implicit reconstruction of arbitrary downstream domain classes.
+    durable_path = tmp_path / "completed-modules.db"
+    grants = RoleAuthorizationPolicy({"integration": frozenset(StorageAction)})
+    principal = Principal("integration-test", ("integration",))
+    manifest = tuple(
+        (value.id, value.version, value.provenance) for value in domain_values
+    )
+    manifest_record = Record(
+        id=Id(IdKind.RESULT, "completed-module-manifest"),
+        version=Version(1),
+        provenance=provenance_ref("graph-activity"),
+        timestamp=NOW,
+        payload=manifest,
+    )
+    with SQLiteRepositoryAdapter(
+        durable_path, principal=principal, authorization=grants
+    ) as durable:
+        durable.append_record(manifest_record)
+        durable_snapshot = durable.create_snapshot(
+            Id(IdKind.SNAPSHOT, "durable-completed-modules"),
+            Version(1),
+            provenance_ref("graph-activity"),
+            NOW,
+        )
+
+    with SQLiteRepositoryAdapter(
+        durable_path, principal=principal, authorization=grants
+    ) as durable:
+        restored = durable.record(manifest_record.id, manifest_record.version)
+        assert restored == manifest_record
+        assert restored is not None
+        assert restored.payload == manifest
+        restored_snapshot = durable.snapshot(
+            durable_snapshot.id, durable_snapshot.version
+        )
+        assert restored_snapshot is not None
+        assert restored_snapshot.records == (manifest_record,)

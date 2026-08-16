@@ -78,16 +78,19 @@ or content metadata from being silently discarded under an existing ID.
 
 Persistence is auditable and append-oriented through a small typed port;
 provenance and uncertainty are carried on every record/result; absent lookups
-abstain rather than error ("unknown is valid"); concrete durability, indexing,
-retention, and access-control policy remain open in storage pending benchmarks.
+abstain rather than error ("unknown is valid"). Durable SQLite persistence,
+migrations, transactions, codec compatibility, and access authorization are
+specified by ADR 0015. Retention, encryption, replication, and distributed
+persistence remain open.
 
 ## Migration and impact
 
 `EVENT` and `SNAPSHOT` are additive `core.IdKind` members; no existing enum
 semantics change.
 Storage imports only core plus stdlib, consistent with docs/MODULE_MAP.md
-(`core -> storage`). Wiring storage to concrete domain ports (e.g.
-`provenance.LineageStore`) and to API/application consumers is deferred.
+(`core -> storage`). The SQLite adapter remains behind this port. Cross-module
+integration persists safe structural revision manifests; domain object
+reconstruction requires an explicitly registered codec (ADR 0015).
 
 ## Research basis
 
@@ -99,5 +102,5 @@ it reuses core `Version`/`ProvenanceRef` and the ADR 0012 revision semantics.
 
 Revisit when a validated workload requires semantics impossible to preserve
 through the `RepositoryAdapter` port (ADR 0004's revisit condition), or when
-durable adapters are benchmarked and a backend is selected. Never reintroduce
-mutable or overwrite-by-id persistence semantics.
+the ADR 0015 SQLite benchmark envelope is exceeded. Never reintroduce mutable
+or overwrite-by-id persistence semantics.

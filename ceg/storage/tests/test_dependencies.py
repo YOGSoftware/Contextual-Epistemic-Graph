@@ -37,14 +37,19 @@ FORBIDDEN = [
 # stdlib modules the storage package may legitimately import.
 STDLIB = {
     "__future__",
+    "base64",
     "collections",
+    "contextlib",
     "dataclasses",
     "datetime",
     "enum",
     "typing",
     "math",
     "hashlib",
+    "json",
     "pathlib",
+    "sqlite3",
+    "types",
 }
 
 

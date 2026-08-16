@@ -2,10 +2,10 @@
 
 ## Status
 
-**PARTIAL — READY for the bounded technology-neutral baseline.** Persistence
-records, the repository port, the in-memory contract adapter, adversarial
-tests, and eight-module integration are implemented and green. Durable backend
-migrations and the workload benchmark remain staged milestones.
+**READY for the bounded local durable baseline.** The technology-neutral port,
+in-memory reference, transactional SQLite adapter, reversible migration and
+codec contracts, authorization boundary, benchmark, and eight-module durable
+integration are implemented.
 
 ## Implemented
 
@@ -24,6 +24,17 @@ migrations and the workload benchmark remain staged milestones.
   immutable revision histories, idempotent replay, tamper detection, typed stale
   rejection, absent-query abstention, deterministic ordering, and capacity
   bounds.
+- `SQLiteRepositoryAdapter`: durable stdlib adapter with atomic/nested
+  transactions, restart-safe exact/latest/history queries, exact-revision
+  snapshot membership, row integrity verification, and WAL/FULL durability
+  settings.
+- `SchemaMigration` / `MigrationRunner`: ordered checksum verification,
+  migration provenance, authenticated actor audit, atomic apply, and explicit
+  rollback.
+- `PayloadCodec` / `CodecRegistry`: exact name/version compatibility and a safe
+  canonical structural JSON baseline without pickle or reflective imports.
+- `Principal` / `AuthorizationPolicy`: deny-by-default action checks for read,
+  append, snapshot, migrate, and rollback.
 
 ## Files Changed
 
@@ -32,19 +43,25 @@ migrations and the workload benchmark remain staged milestones.
   invariants.
 - `storage/ports.py` — technology-neutral repository protocol.
 - `storage/reference.py` — in-memory reference contract adapter.
+- `storage/sqlite.py` — durable transactional adapter.
+- `storage/migrations.py`, `storage/codecs.py`, `storage/auth.py` — schema,
+  serialization, and access-control contracts.
 - `storage/uncertainty.py` — storage-owned uncertainty note.
 - `tests/` — record, adapter, dependency, failure, revision, snapshot, and
   security regressions.
 - `pyproject.toml` — module test/package configuration.
 - `docs/adr/0014-storage-persistence-baseline.md` — baseline and core identity
   impact decision.
+- `docs/adr/0015-sqlite-durable-storage-and-migrations.md` and
+  `BENCHMARK_REPORT.md` — durable decision and measured workload.
 - `scripts/verify_core_ontology.sh` and the completed-module integration test —
   storage gate and eight-module round-trip.
 
 ## Public Interfaces
 
-Exported from `storage`: `Record`, `Event`, `BlobRef`, `Snapshot`,
-`Uncertainty`, `RepositoryAdapter`, and `InMemoryRepositoryAdapter`.
+Exports additionally include `SQLiteRepositoryAdapter`, transactional and
+migration capability protocols, versioned codec/registry types, migration
+types, and authorization types/actions.
 
 The repository port exposes:
 
@@ -60,8 +77,8 @@ Absent exact/latest lookups return `None`; absent histories return empty tuples.
 
 - Storage owns persistence records/adapters, not canonical domain objects or API
   DTOs (ADR 0004).
-- No SQL, RDF, property-graph, event-store, or object-store backend is selected
-  before workload benchmarks.
+- SQLite is the measured bounded local backend under ADR 0015; it is not a
+  canonical domain dependency or a distributed-backend decision.
 - Record/event payloads are restricted to immutable primitives, tuples, enums,
   and recursively frozen dataclasses. This prevents post-append mutation from
   rewriting history.
@@ -72,10 +89,12 @@ Absent exact/latest lookups return `None`; absent histories return empty tuples.
 - Snapshots sort included revisions and verify a process-stable structural
   SHA-256 digest; they remain derived, non-canonical projections.
 - `EVENT` and `SNAPSHOT` extend core identity taxonomy under ADR 0014.
+- Durable snapshot membership pins exact revisions. Codec reads require the
+  persisted exact name/version; no compatibility is guessed.
 
 ## Dependency Assumptions
 
-Production code imports only `core` and stdlib. Domain values are accepted
+Production code imports only `core` and stdlib (including stdlib SQLite). Domain values are accepted
 structurally as immutable payloads; storage does not import ontology,
 provenance, context, evidence, models, graph, downstream API/application code,
 or concrete backends. This matches `core -> storage` and preserves acyclic
@@ -83,7 +102,7 @@ dependency direction.
 
 ## Tests Added
 
-The 41 storage tests cover:
+The 51 storage tests cover the earlier semantic suite plus:
 
 - record/event/blob/snapshot construction and provenance preservation;
 - canonical ID kinds and malformed types;
@@ -94,6 +113,10 @@ The 41 storage tests cover:
 - full blob metadata immutability;
 - deterministic snapshots, digest verification, and snapshot histories;
 - dependency-boundary scanning.
+- restart durability, transactions/savepoints and rollback, ADR 0012 stale and
+  replay behavior, exact snapshot pinning, per-action authorization, reversible
+  migrations and migration audit provenance, checksum/row tampering, and exact
+  codec compatibility failures.
 
 The completed-module integration scenario persists ontology, context, evidence,
 models, graph traversal/projection, and provenance-bearing values, then verifies
@@ -115,17 +138,18 @@ git diff --check
 
 ## Verification Results
 
-- storage pytest: **41 passed**;
-- storage mypy: **Success, no issues in 9 source files**;
+- storage pytest: **51 passed**;
+- storage mypy: **Success, no issues**;
 - storage Ruff lint/format: **passed**;
 - eight-module integration: **5 passed**;
-- full eight-module repository runner: **544 passed**; all mypy and Ruff gates
+- full eight-module repository runner: **554 passed**; all mypy and Ruff gates
   passed; `git diff --check` passed.
 
 ## Known Limitations
 
-- The adapter is in-memory and non-durable; concurrency, transactions, backup,
-  retention, encryption, authorization, and rollback are not implemented.
+- SQLite is a bounded single-node adapter. Network concurrency, backup policy,
+  retention, encryption-at-rest, replication, and online migrations remain
+  deployment work.
 - Payload support deliberately excludes mutable containers and arbitrary opaque
   objects; adapters need an explicit codec/migration contract before accepting
   broader representations.
@@ -133,21 +157,20 @@ git diff --check
   port stores references, not artifact bodies.
 - Storage timestamps require timezone-aware UTC. Upstream values using naive or
   non-UTC timestamps must be normalized by the application adapter first.
-- Snapshot digest compatibility across future schema/code migrations requires a
-  versioned codec, which is deferred with migrations.
+- Application codecs must remain registered while history references them;
+  domain dataclasses are deliberately not reconstructed reflectively.
 
 ## Deferred Work
 
-- Durable backend adapters and migrations, including compatibility, rollback,
-  provenance effects, and transaction semantics.
-- Backend/workload benchmark: dataset/version/license, latency/throughput,
-  resource cost, portability, backup, and failure analysis.
-- Access-control, encryption, retention, object-body, and derived-index adapters.
+- PostgreSQL/distributed adapters after representative concurrent benchmarks.
+- Encryption, retention, backup/restore drills, object-body, and derived-index
+  adapters.
 - API/application integration once those downstream modules are implemented.
 
 ## Contract Changes
 
-ADR 0014 adds `EVENT` and `SNAPSHOT` to `core.IdKind`. This is an additive
+ADR 0015 adds durable capabilities behind ADR 0014's port. ADR 0014 adds
+`EVENT` and `SNAPSHOT` to `core.IdKind`. These are additive
 pre-release identity extension. No domain module imports storage; the repository
 integration path only adapts complete domain values into storage records.
 
@@ -166,16 +189,15 @@ integration path only adapts complete domain values into storage records.
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Owned behavior through public contracts | PASS | Public records/port/reference adapter; 41 tests |
+| Owned behavior through public contracts | PASS | Reference and durable adapters; 51 tests |
 | Typed interfaces and failures | PASS | mypy clean; typed core failures and absent-query abstention |
 | Provenance/identity/version preservation | PASS | record invariants and eight-module integration round-trip |
 | Append/version and reproducible indexes | PASS | replay/tamper/stale/history and digest regression tests |
 | Security/adversarial coverage | PASS | immutable payload, metadata tamper, digest forgery, capacity tests |
 | Dependency and scope discipline | PASS | dependency scan; core + stdlib only; no concrete backend |
-| Docs/ADR current | PASS | ADR 0014 and this report |
-| Benchmark gate | NOT IMPLEMENTED | Backend/workload selection remains staged pending experiments |
-| Durable migrations | NOT IMPLEMENTED | Deferred until a backend and compatibility workload are selected |
+| Docs/ADR current | PASS | ADRs 0014/0015, benchmark, and this report |
+| Benchmark gate | PASS | Synthetic v1, fixed seed, latency CI and resource cost |
+| Durable migrations | PASS | Atomic apply/rollback, checksum, provenance and actor audit |
 
-Overall Definition of Done: **PARTIAL** because benchmark and durable migration
-milestones remain unimplemented. The bounded semantic port/reference baseline
-is READY and does not claim production durability.
+Overall Definition of Done: **PASS** for the bounded local durable milestone.
+The report does not claim distributed production readiness.
