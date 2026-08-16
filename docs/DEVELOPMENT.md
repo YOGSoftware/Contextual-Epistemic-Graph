@@ -1,6 +1,8 @@
 # Development Guide
 
-Project status is specification-only. When implementation begins, record exact setup commands in the chosen package manager; do not fabricate them now.
+The repository contains bounded implementations for the modules listed below;
+the remaining modules are specification-only. Record exact setup commands in
+the chosen package manager and do not fabricate commands for unfinished work.
 
 Work in one owned module. Read root/local `AGENTS.md`, Module Map, linked designs, dependency interfaces, and relevant ADRs. Use short branches, focused commits, typed public boundaries, and review for contract changes. Never mix formatting or unrelated redesign with a module change.
 
@@ -12,15 +14,15 @@ Cross-module contract changes begin with a conflict note and impact review. New 
 
 ## Implemented module verification
 
-Run the current `core`, `ontology`, `provenance`, `context`, `evidence`, and
-`models` unit, cross-module integration, type, lint, and format gates from the
-repository root with:
+Run the current `core`, `ontology`, `provenance`, `context`, `evidence`,
+`models`, `graph`, and `storage` unit, cross-module integration, type, lint, and
+format gates from the repository root with:
 
 ```text
 sh scripts/verify_core_ontology.sh
 ```
 
-The runner uses each module's existing local virtual environment (`models`
-reuses the compatible `context` environment), runs the six-module integration
-contract, and writes mypy caches under `/tmp`; it does not install dependencies
-or invoke unfinished modules.
+The runner uses each module's existing local virtual environment (`models`,
+`graph`, and `storage` reuse the compatible `context` environment), runs the
+eight-module integration contract, and writes mypy caches under `/tmp`; it does
+not install dependencies or invoke unfinished modules.

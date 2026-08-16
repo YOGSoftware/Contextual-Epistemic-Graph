@@ -51,6 +51,18 @@ class IdKind(Enum):
     ACTIVITY = "activity"
     DERIVATION = "derivation"
     RESULT = "result"
+    # graph module domain objects (ceg/graph/AGENTS.md): typed graph structure,
+    # traversal contracts, and transformations.
+    NODE = "node"
+    EDGE = "edge"
+    PATH = "path"
+    SUBGRAPH = "subgraph"
+    QUERY = "query"
+    GRAPH = "graph"
+    # storage module domain objects (ceg/storage/AGENTS.md): append-only audit
+    # events and reproducible snapshots owned by the technology-neutral port.
+    EVENT = "event"
+    SNAPSHOT = "snapshot"
 
 
 @dataclass(frozen=True)

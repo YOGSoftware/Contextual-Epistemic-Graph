@@ -13,6 +13,16 @@ from evidence import (
     assess_dependence,
     assess_evidence,
 )
+from graph import (
+    Edge,
+    Graph,
+    Node,
+    Query,
+    TransformActivity,
+    TraversalActivity,
+    induce_subgraph,
+    traverse,
+)
 from models import (
     Approximation,
     ApproximationActivity,
@@ -43,6 +53,7 @@ from provenance import (
     ProvenanceAnchor,
     ProvenanceEntity,
 )
+from storage import BlobRef, Event, InMemoryRepositoryAdapter, Record
 
 NOW = datetime(2026, 8, 15, tzinfo=timezone.utc)
 
@@ -407,3 +418,249 @@ def test_provenance_history_pins_ontology_activity_and_entity_revisions():
     assert derivation.derived.version == Version(1)
     assert derivation.activity == ActivityRevisionRef(activity_id, Version(1))
     assert lineage.derivations(derivation.derived) == (derivation,)
+
+
+def test_graph_and_storage_preserve_completed_module_revisions_and_lineage():
+    lineage = InMemoryLineageStore()
+    lineage.append_anchor(anchor("root"))
+    for value in (
+        "vocabulary",
+        "context-source",
+        "evidence-source",
+        "model-source",
+        "graph-source",
+        "query-source",
+        "graph-activity",
+        "lineage-source",
+    ):
+        lineage.append_anchor(anchor(value, "root"))
+
+    regime = vocabulary_property("graph-regime")
+    relation = Term(
+        id=Id(IdKind.ONTOLOGY_TERM, "supports"),
+        version=Version(3),
+        provenance=provenance_ref("vocabulary"),
+        timestamp=NOW,
+        label="supports",
+    )
+    scope = Context(
+        id=Id(IdKind.CONTEXT, "graph-context"),
+        version=Version(2),
+        provenance=provenance_ref("context-source"),
+        timestamp=NOW,
+        dimensions=(Dimension(regime, "bounded"),),
+    )
+    observation = Observation(
+        id=Id(IdKind.OBSERVATION, "graph-observation"),
+        version=Version(4),
+        provenance=provenance_ref("evidence-source"),
+        timestamp=NOW,
+        artifact=Id(IdKind.SOURCE, "graph-artifact"),
+        label="graph observation",
+    )
+    evidence = Evidence(
+        id=Id(IdKind.EVIDENCE, "graph-evidence"),
+        version=Version(5),
+        provenance=provenance_ref("evidence-source"),
+        timestamp=NOW,
+        observation=observation.id,
+        observation_version=observation.version,
+        claim=Id(IdKind.CLAIM, "graph-claim"),
+        link=SourceLink(
+            item=Id(IdKind.EVIDENCE, "graph-evidence"),
+            source=Id(IdKind.SOURCE, "graph-source-record"),
+        ),
+        direction=EvidenceDirection.SUPPORT,
+        label="graph evidence",
+    )
+    model = Model(
+        id=Id(IdKind.MODEL, "graph-model"),
+        version=Version(6),
+        provenance=provenance_ref("model-source"),
+        timestamp=NOW,
+        assumptions=(),
+        parameters=(),
+        predictions=(Prediction("bounded prediction", context=scope),),
+    )
+
+    lineage_input = lineage.append_entity(
+        ProvenanceEntity(
+            id=Id(IdKind.ENTITY, "lineage-input"),
+            version=Version(1),
+            provenance=provenance_ref("lineage-source"),
+            timestamp=NOW,
+            label="lineage input",
+        )
+    )
+    lineage_output = lineage.append_entity(
+        ProvenanceEntity(
+            id=Id(IdKind.ENTITY, "lineage-output"),
+            version=Version(2),
+            provenance=provenance_ref("lineage-source"),
+            timestamp=NOW,
+            label="lineage output",
+        )
+    )
+    lineage_activity = lineage.append_activity(
+        Activity(
+            id=Id(IdKind.ACTIVITY, "derive-graph-edge"),
+            version=Version(3),
+            provenance=provenance_ref("lineage-source"),
+            timestamp=NOW,
+            label="derive graph edge",
+        )
+    )
+    edge_derivation = lineage.append_derivation(
+        Derivation(
+            id=Id(IdKind.DERIVATION, "graph-edge-derivation"),
+            version=Version(4),
+            provenance=provenance_ref("lineage-source"),
+            timestamp=NOW,
+            derived=EntityRevisionRef(lineage_output.id, lineage_output.version),
+            used=EntityRevisionRef(lineage_input.id, lineage_input.version),
+            activity=ActivityRevisionRef(lineage_activity.id, lineage_activity.version),
+        )
+    )
+
+    evidence_node = Node(
+        id=Id(IdKind.NODE, "evidence-node"),
+        version=Version(1),
+        provenance=provenance_ref("graph-source"),
+        timestamp=NOW,
+        label="evidence",
+        entity=evidence.id,
+        entity_version=evidence.version,
+    )
+    model_node = Node(
+        id=Id(IdKind.NODE, "model-node"),
+        version=Version(1),
+        provenance=provenance_ref("graph-source"),
+        timestamp=NOW,
+        label="model",
+        entity=model.id,
+        entity_version=model.version,
+    )
+    edge = Edge(
+        id=Id(IdKind.EDGE, "evidence-supports-model"),
+        version=Version(2),
+        provenance=provenance_ref("graph-source"),
+        timestamp=NOW,
+        source=evidence_node.id,
+        target=model_node.id,
+        relation=relation,
+        derivation=edge_derivation.id,
+        derivation_version=edge_derivation.version,
+    )
+    graph = Graph(
+        id=Id(IdKind.GRAPH, "completed-modules"),
+        version=Version(7),
+        provenance=provenance_ref("graph-source"),
+        timestamp=NOW,
+        nodes=(evidence_node, model_node),
+        edges=(edge,),
+    )
+    query = Query(
+        id=Id(IdKind.QUERY, "completed-modules-query"),
+        version=Version(2),
+        provenance=provenance_ref("query-source"),
+        timestamp=NOW,
+        start=evidence_node.id,
+        max_depth=1,
+    )
+    traversal_activity = TraversalActivity(
+        id=Id(IdKind.ACTIVITY, "traverse-completed-modules"),
+        version=Version(3),
+        provenance=provenance_ref("graph-activity"),
+        timestamp=NOW,
+        method="ceg.graph.simple",
+    )
+    traversal = traverse(graph, query, traversal_activity)
+    projection = induce_subgraph(
+        graph,
+        (model_node.id, evidence_node.id),
+        TransformActivity(
+            id=Id(IdKind.ACTIVITY, "project-completed-modules"),
+            version=Version(3),
+            provenance=provenance_ref("graph-activity"),
+            timestamp=NOW,
+            method="ceg.graph.induced",
+        ),
+    )
+
+    assert evidence_node.entity_version == evidence.version
+    assert model_node.entity_version == model.version
+    assert model.predictions[0].context is scope
+    assert edge.relation is relation
+    assert edge.derivation == edge_derivation.id
+    assert edge.derivation_version == edge_derivation.version
+    assert traversal.graph_version == graph.version
+    assert traversal.query_version == query.version
+    assert traversal.paths[-1].nodes == (evidence_node.id, model_node.id)
+    assert projection.subgraph.nodes == (evidence_node.id, model_node.id)
+    assert projection.subgraph.edges == (edge.id,)
+    for record in (regime, relation, scope, observation, evidence, model, graph):
+        assert lineage.latest_anchor(record.provenance.record) is not None
+
+    repository = InMemoryRepositoryAdapter()
+    domain_values = (
+        regime,
+        relation,
+        scope,
+        observation,
+        evidence,
+        model,
+        graph,
+        traversal,
+        projection,
+    )
+    stored = tuple(
+        repository.append_record(
+            Record(
+                id=value.id,
+                version=value.version,
+                provenance=value.provenance,
+                timestamp=value.timestamp,
+                payload=value,
+            )
+        )
+        for value in domain_values
+    )
+    event = repository.append_event(
+        Event(
+            id=Id(IdKind.EVENT, "completed-modules-persisted"),
+            version=Version(1),
+            provenance=provenance_ref("graph-activity"),
+            timestamp=NOW,
+            kind="snapshot-inputs-persisted",
+            payload=((graph.id, graph.version),),
+        )
+    )
+    blob = repository.put_blob(
+        BlobRef(
+            id=Id(IdKind.SOURCE, "completed-modules-artifact"),
+            algorithm="sha256",
+            digest="ab" * 32,
+            size=64,
+            provenance=provenance_ref("evidence-source"),
+            timestamp=NOW,
+            content_type="application/octet-stream",
+            rights="test-fixture",
+        )
+    )
+    snapshot = repository.create_snapshot(
+        id=Id(IdKind.SNAPSHOT, "completed-modules-snapshot"),
+        version=Version(1),
+        provenance=provenance_ref("graph-activity"),
+        timestamp=NOW,
+    )
+
+    assert repository.record(graph.id, graph.version).payload is graph
+    assert repository.latest_record(evidence.id).payload is evidence
+    assert repository.record_history(model.id) == (stored[5],)
+    assert repository.latest_event(event.id) is event
+    assert repository.blob(blob.id) is blob
+    assert repository.latest_snapshot(snapshot.id) is snapshot
+    assert snapshot.records == repository.records()
+    assert snapshot.events == (event,)
+    assert snapshot.blobs == (blob,)
+    assert len(snapshot.digest) == 64

@@ -145,7 +145,8 @@ git diff --check
 - Models Ruff format check: **17 files already formatted**.
 - Repository verification runner: **PASS** — core 68 tests, ontology 74,
   provenance 48, context 64, evidence 75, models 48, and completed-module
-  integration 3; all associated type/lint/format gates passed (**380 tests total**).
+  eight-module integration 5; all associated type/lint/format gates passed
+  (**544 tests total**).
 - `git diff --check`: **PASS**, no whitespace errors.
 
 ## Known Limitations
@@ -203,7 +204,7 @@ git diff --check
 | Requirement | Status | Evidence |
 |---|---|---|
 | Owned behavior works through public contracts | PASS | `models/__init__.py`; 48 module tests exercise every exported owned type and assessment/store operation |
-| Tests and benchmark gates pass | PARTIAL | Tests/type/lint/format and 380 completed-module/integration tests pass; benchmark gate is NOT IMPLEMENTED |
+| Tests and benchmark gates pass | PARTIAL | Tests/type/lint/format and 544 completed-module/integration tests pass; benchmark gate is NOT IMPLEMENTED |
 | Provenance and failures are visible | PASS | `ModelObject`, distinct `ApproximationActivity`, `ApproximationResult`, explicit `Uncertainty`, typed core errors; failure/abstention tests pass |
 | Docs/ADR are current | PASS | ADR 0011 records value preservation, version-pinned declaration, abstention, and store semantics |
 | No forbidden dependency or cross-module redesign | PASS | Dependency scan permits only core/ontology/context/stdlib; upstream interfaces unchanged; repository runner passes |

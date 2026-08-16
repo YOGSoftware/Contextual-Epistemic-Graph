@@ -1,0 +1,12 @@
+[project]
+name = "ceg-graph"
+version = "0.1.0"
+description = "CEG graph module: typed graph structure, traversal contracts, and transformations"
+requires-python = ">=3.10"
+# Graph consumes the canonical core and ontology contracts.
+dependencies = ["ceg-core", "ceg-ontology"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core", "../ontology"]
+testpaths = ["tests"]
+addopts = "-q"

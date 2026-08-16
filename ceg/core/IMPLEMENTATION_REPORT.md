@@ -33,7 +33,9 @@ specification-only), so `core` also establishes the language/tooling convention.
 - `RelationKind` — canonical classifications from `docs/EXAMPLES.md` (DUPLICATES, PARAPHRASE, LEMMA, NOVEL_CLAIM, NEW_PROOF, REFINEMENT, NEW_CONTEXT, CONTRADICTION, CONTEXT_MISMATCH, APPROXIMATES, COMPATIBLE, COMPETING, UNRESOLVED, UNDERSPECIFIED, ATTRIBUTED, QUARANTINED).
 - `ProvenanceRef(record: Id)` — reference to a PROVENANCE-kind Id.
 - `IdKind` includes canonical ontology record, activity, derivation, and result
-  categories per ADR 0009; downstream constructors enforce them.
+  categories per ADR 0009 plus graph/node/edge/path/subgraph/query categories
+  per ADR 0013 and storage event/snapshot categories per ADR 0014; downstream
+  constructors enforce them.
 - `CoreError` hierarchy: `MalformedInputError`, `AmbiguityError`, `MissingProvenanceError`, `UnsupportedSemanticsError`, `StaleVersionError`, `AdversarialInputError`, `ResourceLimitError`.
 
 ## Important Decisions
@@ -89,13 +91,14 @@ Setup: `python3 -m venv .venv && .venv/bin/python -m pip install pytest mypy ruf
 
 - Benchmark fixtures from `docs/EXAMPLES.md` (executable fixtures are a future milestone; the classifications and value types they exercise are implemented).
 - Further downstream contract tests as unfinished consumers are implemented;
-  the current six-module integration suite exercises core identity, version,
-  provenance, error, context, evidence, and models boundaries.
+  the current eight-module integration suite exercises core identity, version,
+  provenance, error, context, evidence, models, graph, and storage boundaries.
 
 ## Contract Changes
 
 ADR 0009 expands the pre-release `IdKind` taxonomy and migrates completed
 modules away from overloaded `ENTITY`/`CONTEXT` activity and result IDs.
+ADRs 0013 and 0014 add graph and storage-owned identity categories.
 
 ## Security Notes
 

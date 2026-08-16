@@ -1,0 +1,12 @@
+[project]
+name = "ceg-storage"
+version = "0.1.0"
+description = "CEG storage module: technology-neutral persistence ports, records, and adapters"
+requires-python = ">=3.10"
+# No runtime dependencies beyond core: storage imports only the ceg-core package and stdlib.
+dependencies = ["ceg-core"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core"]
+testpaths = ["tests"]
+addopts = "-q"
