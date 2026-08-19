@@ -1,151 +1,116 @@
 # CEG Completed-Module Integration Audit
 
-Date: 2026-08-15
+Date: 2026-08-16
 
 ## Overall status
 
-**PASS_WITH_ISSUES.** The implemented boundaries of all eight audited modules
-pass unit, type, lint, format, and integration gates after the small graph
-repairs documented below. No confirmed implementation defect requires a
-substantial follow-up. `PARTIAL` statuses identify staged benchmark/golden-
-fixture work, not a failure of the bounded deterministic baseline.
+**PASS_WITH_ISSUES.** All nine implemented module boundaries pass their unit,
+type, lint, format, import-order, cross-module integration, and shared benchmark
+contract gates after the small coverage and documentation repairs recorded
+below. No confirmed implementation defect requires a substantial follow-up.
+The remaining issues are limitations of the small curated benchmark corpus and
+bounded baselines, not failed contracts.
 
 | Module | Status | Readiness | Verified basis |
 |---|---|---|---|
-| `core` | PASS | READY | Canonical IDs, versions, epistemic values, provenance refs, and typed errors; no dependencies; 68 tests |
-| `ontology` | PASS | READY | Versioned vocabulary/constraints and structured validation boundary; imports only core; 74 tests |
-| `provenance` | PASS | READY | Immutable revision histories, exact/latest/history queries, typed stale policy, pinned derivations; imports only core; 57 tests |
-| `context` | PARTIAL | READY | Ontology-backed dimensions and deterministic comparison integrate correctly; benchmark staged; 64 tests |
-| `evidence` | PARTIAL | READY | Observation/copy/assessment revisions and structured dependence preserved; benchmark/golden fixtures staged; 75 tests |
-| `models` | PARTIAL | READY | Assumptions, ontology terms, full contexts, and approximation revisions preserved; benchmark staged; 48 tests |
-| `graph` | PARTIAL | READY | Typed structure, traversal, transformation, exact upstream references, and eight-module integration pass; benchmark staged; 112 tests |
-| `storage` | PASS | READY | Immutable records/events/blobs, verified exact-revision snapshots, revision-aware reference and SQLite adapters, transactions, migrations, authorization, versioned codecs, benchmark, and durable eight-module manifest round-trip; 51 tests |
+| `core` | PASS | READY | Canonical IDs, versions, epistemic values, provenance anchors, and typed failures; no upstream dependency; 68 tests |
+| `ontology` | PASS | READY | Versioned vocabulary, canonical property constraints, identified validation subjects/activities, context retention, and structured violations; core only; 74 tests |
+| `provenance` | PASS | READY | Immutable revision histories, exact/latest/history queries, stale/tamper policy, resolvable anchors, and version-pinned derivations; core only; 57 tests |
+| `context` | PASS | READY | Complete ontology-backed dimensions and deterministic comparison preserve exact vocabulary/context revisions; 12-case benchmark and false-conflict sentinel; 64 tests |
+| `evidence` | PASS | READY | Observation/evidence revisions, exact copy links, bearing, dependence, provenance, and abstention are preserved; 8-case benchmark; 77 tests |
+| `models` | PASS | READY | First-class assumptions, complete contexts, ontology terms, exact approximation targets, and revision history are preserved; 5-case benchmark; 48 tests |
+| `graph` | PASS | READY | Typed structure, exact entity/derivation revisions, traversal, and reproducible projection integrate with ontology/reasoning; 6-case benchmark; 112 tests |
+| `storage` | PASS | READY | Immutable records/events/blobs, exact snapshots, SQLite transactions/rollback, authorization, migration provenance, codec compatibility, and benchmark; 51 tests |
+| `reasoning` | PASS | READY | Bounded symbolic, probabilistic, argumentation, and lossless coordination contracts preserve exact upstream revisions, context, provenance, abstention, and distinct epistemic meanings; 41 tests |
 
-## Dependency and ownership audit
+## Contract and dependency audit
 
-The implemented production graph is unidirectional and cycle-free:
+The verified production dependency graph is acyclic. `core` is the shared value
+root. `ontology` and `provenance` import only `core`; `context` imports `core`
+and `ontology`; `models` imports `core`, `ontology`, and `context`; `graph`
+imports `core` and `ontology`; `evidence` currently imports only `core`, which
+is an allowed subset of its declared upstream set. `storage` imports only
+`core` plus the standard library.
 
-```text
-core ---> ontology ---> context ---> models
-  |          |
-  |          +---------------------> graph
-  +---------> graph
-  +---------> provenance
-  +---------> evidence
-  +---------> storage
-```
+Reasoning remains decomposed: `symbolic` consumes core/graph/context/models,
+`probabilistic` consumes core/context/evidence/models, `argumentation` consumes
+core/context, and the coordinator consumes the three sibling result contracts
+plus core/context. Unused declared upstream dependencies are not reverse
+dependencies. AST scans found no downstream, economics, governance, API,
+storage, research, notebook, or simulation imports. Fresh-process imports in
+both forward and reverse module order passed, providing an additional circular-
+import smoke check.
 
-- `core` has no upstream package.
-- `ontology` and `provenance` import only `core`.
-- `context` imports `core` and `ontology`.
-- `models` imports `core`, `ontology`, and `context`.
-- `graph` imports only `core` and `ontology`.
-- `evidence` currently imports only `core`, an allowed subset of the module
-  map's declared upstream set. Provenance resolution remains an integration or
-  storage responsibility rather than a reversed production dependency.
-- `storage` imports only `core`; it accepts domain values structurally as
-  immutable payloads and does not reverse dependencies into domain modules.
-- Dependency scans found no imports from downstream reasoning/retrieval,
-  validation, economics, governance, API, concrete storage, notebooks,
-  simulations, or research code.
-
-Module-local object envelopes, activities, and `Uncertainty` values duplicate
-some structure intentionally to avoid forbidden dependency coupling. They are
-not treated as interchangeable domain types. Canonical cross-module values are
-the `core` IDs, versions, provenance references, relations/errors/epistemic
-states, ontology vocabulary records, and complete context records.
+Module-local audit envelopes, activity records, and `Uncertainty` notes share
+structure intentionally but remain owned semantic types; no module presents
+them as interchangeable canonical values. Cross-module identity, revision,
+provenance, errors, relations, and general epistemic-state types come from
+`core`. Vocabulary comes from `ontology`, applicability from `context`, and
+method-specific outcomes remain distinct in `reasoning` rather than being
+collapsed into a duplicate universal truth/confidence type.
 
 ## Boundary preservation verified
 
-- **Stable identity and revisions:** constructors enforce canonical `IdKind`
-  values. Ontology validation, context comparison, evidence assessments,
-  model approximation, provenance history, graph nodes, graph derivations,
-  graph/query results, and activity-derived identities retain exact versions.
-  Storage records require identified/versioned payloads to match their
-  envelopes and expose exact/latest/history revision queries.
-- **Context:** ontology properties identify context dimensions; ontology terms
-  identify definitions and assumptions; model predictions/validity domains
-  preserve complete `Context` records. Graph nodes point to exact context,
-  evidence, and model revisions rather than stable IDs alone.
-- **Ontology:** graph edge relations carry full versioned/provenance-bearing
-  ontology `Term` records; labels are never used as canonical relation IDs.
-- **Provenance:** every record/result carries a `ProvenanceRef`; integration
-  resolves stable anchor IDs explicitly. Provenance derivations pin exact
-  entity/activity revisions. Graph edges carry the canonical derivation ID and
-  version without importing the provenance module.
-- **Persistence:** storage retains complete immutable domain payloads, rejects
-  mutable or mismatched envelopes, preserves provenance/uncertainty, verifies
-  blob metadata immutability, and recomputes canonical snapshot digests.
-- **Activities/results:** validation, comparison, evidence/model assessment,
-  graph traversal, and graph transformation have distinct activity IDs,
-  versions, methods, provenance, and timestamps. Graph result constructors now
-  reject paths/subgraphs whose activity envelopes contradict the result.
-- **Errors and abstention:** malformed inputs, missing provenance, unsupported
-  semantics, stale versions, adversarial replays, and resource limits remain
-  typed core failures. `UNKNOWN`, `UNDERSPECIFIED`, unresolved states, absent
-  lookups, and empty bounded results remain valid abstentions rather than truth
-  guesses.
-- **Epistemic separation:** evidence bearing, dependence, contextual
-  compatibility, model approximation, graph reachability, probability, and
-  validation outcomes remain distinct concepts; none is promoted to universal
-  truth or an economic score.
+- **Identity and revisions:** canonical `IdKind` checks cover vocabulary,
+  subjects, activities, results, lineage, graph structures, storage records,
+  and reasoning inputs/results. Provenance derivations, graph references,
+  evidence observations/copies, model approximations, storage snapshots, and
+  all reasoning methods pin exact versions.
+- **Context and vocabulary:** validation results retain the subject context;
+  context dimensions carry complete ontology `Property` records; definitions
+  and assumptions carry ontology `Term` records; models and all reasoning
+  results retain complete immutable `Context` values. Equal labels never
+  silently establish canonical vocabulary identity.
+- **Provenance:** every record/result requires a `ProvenanceRef`; lineage stores
+  resolve stable anchors and retain exact history. Derivation references pin
+  exact entity/activity revisions. Each validation, comparison, graph,
+  assessment, reasoning, migration, and composition activity has its own audit
+  identity/envelope and is checked for prohibited provenance reuse.
+- **Errors and abstention:** malformed, missing-provenance, ambiguous, stale,
+  adversarial, unsupported-codec, authorization, and resource-limit paths stay
+  typed. `UNKNOWN`, `UNDERSPECIFIED`, `BOTH`, `PARTIAL`, unresolved states,
+  absent lookups, and empty bounded results remain explicit outcomes rather
+  than being coerced to false or success.
+- **Epistemic separation:** shape validity, context compatibility, evidence
+  bearing/dependence, model declarations, graph reachability, symbolic
+  entailment, probability, and Dung acceptability retain distinct meanings.
+  The coordinator preserves original payloads and reports only completeness;
+  it does not vote, average, or synthesize truth.
+- **Persistence:** in-memory storage accepts complete deeply immutable domain
+  payloads and enforces envelope equality. Durable SQLite uses safe explicit
+  codecs and exact structural manifests rather than reflective reconstruction;
+  exact snapshot membership cannot drift when later revisions arrive.
 
 ## Integration problems found and fixes applied
 
-1. **Graph node targets lost upstream revisions.** Added paired
-   `Node.entity`/`entity_version` validation so context/evidence/model targets
-   identify exact immutable revisions.
-2. **Graph derivation links were untyped strings.** Replaced them with paired
-   canonical `DERIVATION` IDs and `Version` values. This preserves provenance
-   lineage without adding a forbidden graph-to-provenance import.
-3. **Order-independent subgraph IDs could address order-dependent content.**
-   Canonicalized selected node tuples before building the `Subgraph`, making
-   identity and stored representation consistent.
-4. **Public graph results accepted contradictory nested values.** Traversal
-   results now require unique path IDs, the declared start node, and matching
-   result/path version and provenance. Subgraph results require matching
-   result/subgraph version and provenance.
-5. **Graph helper queries silently accepted malformed IDs.** `node_by_id` and
-   `edges_from` now reject non-`NODE` inputs with `MalformedInputError`.
-6. **Graph was absent from the repository integration contract.** Added graph
-   to the integration `PYTHONPATH` and the completed-module scenario covering
-   ontology relation identity, complete context/model values, evidence/model
-   target revisions, provenance derivation revisions, traversal, canonical
-   projection, and resolvable anchors.
-7. **Storage public records deferred identity checks to the adapter.** Added
-   canonical `EVENT` and `SNAPSHOT` kinds and constructor validation for events,
-   blobs, and snapshots.
-8. **Storage could silently mutate semantic history.** Deeply immutable payload
-   validation now rejects mutable record/event content; identified/versioned
-   payloads must match the persistence envelope; blob replay compares all
-   semantic metadata.
-9. **Snapshots lacked a latest query and trusted caller digests.** Added
-   `latest_snapshot`, canonical structural hashing, digest verification, and
-   malformed-content regressions.
-10. **Storage was absent from repository verification/integration.** Added the
-   storage module gate, storage import path, and persistence/snapshot assertions
-   to the completed-module scenario.
-11. **Documentation drift.** Updated ADRs 0013/0014, development guidance,
-   affected implementation reports, and historical module/test-count references.
+1. **Reasoning was absent from the repository verification command.** Added the
+   reasoning pytest, mypy, Ruff lint, and Ruff format gates to
+   `scripts/verify_core_ontology.sh`, with the documented upstream/sibling
+   import paths.
+2. **The repository integration suite stopped at storage.** Added a ninth-module
+   regression that creates an ontology-backed context, graph and model inputs,
+   exact evidence/dependence records, then runs symbolic, probabilistic, and
+   argumentation reasoning. It verifies lossless composition of one claim
+   revision/context and an immutable storage round-trip of the composite.
+3. **Evidence's implementation report claimed dependency enforcement without a
+   test file.** Added an AST dependency test covering both declared-upstream and
+   forbidden downstream/storage imports.
+4. **Verification documentation and implementation reports were stale.**
+   Updated the development guide, module counts, completed-consumer language,
+   and nine-module integration references to the verified 605-test gate.
+5. **Four completed modules lacked a shared executable benchmark contract.**
+   Added ADR 0017, checksum-pinned/versioned CC0 fixtures, immutable schema and
+   manifest loading, public-interface evaluators, golden/preservation tests,
+   reproducible performance reporting, and module benchmark reports. Context
+   additionally reports naïve downstream false-conflict risk separately from
+   correct ADR 0008 relation conformance.
 
-No major redesign was performed. The graph traversal and induced-subgraph
-semantics remain the accepted deterministic baseline from ADR 0013.
+No domain algorithm or production dependency direction was redesigned. The
+benchmark contract is external tooling; production modules never import it.
+The context, evidence, models, and graph benchmark follow-ups are marked
+resolved, while their reports explicitly retain corpus and semantic limits.
 
-## Regression and integration tests added
-
-- Node entity/version presence and revision preservation.
-- Edge derivation kind/version presence and revision preservation.
-- Graph helper malformed-ID behavior.
-- Order-independent projection identity and identical canonical content.
-- Traversal path start/envelope/identity coherence.
-- Subgraph/result envelope coherence.
-- Eight-module integration across core, ontology, provenance, context,
-  evidence, models, graph, and storage.
-- Storage immutable payload/envelope validation, blob metadata tamper detection,
-  canonical snapshot IDs/digests/latest lookup, and eight-module persistence
-  round-trip.
-
-## Verification commands and results
+## Tests and checks executed
 
 Primary repository gate:
 
@@ -154,56 +119,74 @@ sh scripts/verify_core_ontology.sh
 git diff --check
 ```
 
-Final results:
+Final gate results:
 
 - core: **68 passed**; mypy and Ruff lint/format passed;
 - ontology: **74 passed**; mypy and Ruff lint/format passed;
 - provenance: **57 passed**; mypy and Ruff lint/format passed;
 - context: **64 passed**; mypy and Ruff lint/format passed;
-- evidence: **75 passed**; mypy and Ruff lint/format passed;
+- evidence: **77 passed**; mypy and Ruff lint/format passed;
 - models: **48 passed**; mypy and Ruff lint/format passed;
 - graph: **112 passed**; mypy and Ruff lint/format passed;
 - storage: **51 passed**; mypy and Ruff lint/format passed;
-- eight-module integration: **5 passed**; Ruff lint/format passed.
+- reasoning: **41 passed**; mypy and Ruff lint/format passed;
+- nine-module integration: **6 passed**;
+- shared fixture contract/golden preservation suite: **7 passed**;
+- root mypy and Ruff lint/format: passed.
 
-Total: **554 passing tests**. The models mypy run emits one informational note
-about an untyped test function body and reports no errors.
+Total executed by the repository gate: **605 passing tests**. The models mypy
+run emits one informational note about unchecked bodies of untyped test
+functions and reports no error. Forward- and reverse-order fresh-process import
+smoke checks both passed.
+
+Benchmark harnesses were also rerun with their fixed published seeds:
+
+- storage synthetic v1, 500 operations × 9: SQLite batched append median
+  **7.910 ms** (95% bootstrap interval 7.827–8.047), exact reads median
+  **10.035 ms** (9.901–10.306), median file size **274,432 bytes**;
+- reasoning synthetic v1, 500 cases × 9: expected-case accuracy **1.0** for all
+  four workloads; medians were symbolic **18.190 ms**, probabilistic
+  **11.218 ms**, argumentation **27.102 ms**, and coordination **11.479 ms**.
+- shared fixture v1, 500 cases × 9: all **31/31** context, evidence, models, and
+  graph outcomes matched with zero preservation failures. Context's separate
+  misuse sentinel flagged **3/7** non-conflicting scoped pairs (reference frame,
+  jurisdiction, and time) that a naïve consumer could wrongly translate from
+  `CONTEXT_MISMATCH` into claim contradiction.
+
+These reruns are consistent with the committed benchmark reports and remain
+local structural microbenchmarks, not scientific-validity evidence or service
+SLOs.
 
 ## Remaining risks
 
-- Context, evidence, models, and graph do not yet publish the benchmark
-  artifacts requested by their guides. Their deterministic/declarative
-  baselines are not presented as empirically validated semantic classifiers.
-- Ontology validation is a bounded SHACL-flavoured subset; context comparison
-  is exact-value baseline semantics; evidence/model assessments mirror
-  declarations rather than infer scientific adequacy or truth.
-- Graph `Path` stores node/edge IDs; arbitrary `Path` construction cannot prove
-  edge connectivity without a `Graph`. The producing traversal validates
-  connectivity, and the limitation remains documented.
-- Caller-supplied datetimes may be naive. Most non-ID external text is bounded
-  but does not uniformly reject Unicode control/format characters.
-- Core `ProvenanceRef` identifies a stable anchor rather than an exact anchor
-  revision. Exact anchor history is available through provenance queries; a
-  repository-wide revision-pinned anchor reference would require a separate
-  ADR.
-- SQLite now implements the durable ADR 0012/0014 contract for bounded local
-  workloads. Network concurrency, backup/restore drills, retention,
-  encryption-at-rest, replication, and online migration remain staged.
-- Storage payloads intentionally exclude mutable containers and opaque objects;
-  durable codecs and schema migration must explicitly preserve the canonical
-  snapshot digest contract.
-- The closed core ID taxonomy requires an ADR-backed migration when another
-  stable domain category is introduced.
+- The shared 31-case corpus is curated structural conformance evidence, not a
+  representative population sample or empirical scientific-validity dataset.
+- Context's 3/7 false-conflict sentinel shows that downstream consumers need an
+  explicit claim-compatibility policy; it is not a failure of context relation
+  classification and does not justify erasing distinct scopes.
+- Ontology implements a bounded SHACL-flavoured subset. Context comparison is
+  exact-value baseline semantics. Evidence/model baselines mirror declarations
+  and do not infer scientific adequacy or truth.
+- `graph.Path` cannot independently prove edge connectivity without a `Graph`;
+  the producing traversal verifies it. Reasoning is deliberately limited to
+  propositional Horn inference, binary independent-evidence Bayes, grounded
+  Dung semantics, and lossless composition.
+- Most non-ID external text is bounded but does not uniformly reject Unicode
+  control/format characters. Older module envelopes accept caller-supplied
+  naive datetimes while storage and reasoning require timezone-aware UTC.
+- `core.ProvenanceRef` identifies a stable anchor, not an exact anchor revision;
+  exact lineage history is available through provenance queries. Changing the
+  shared reference shape would require a separate ADR and migration.
+- SQLite is a bounded single-node adapter. Backup/restore drills, retention,
+  encryption-at-rest, replication, network concurrency, online migrations, and
+  broader application codecs remain deployment work.
+- The closed `IdKind` taxonomy requires an ADR-backed migration when another
+  stable record category is introduced.
 
 ## Recommended next repair task
 
-The recommended storage repair has been completed under ADR 0015. The bounded
-local durable adapter now implements ADR 0012 histories and ADR 0014 payload/
-snapshot semantics with transactions, rollback, provenance-bearing migration
-audit, authorization, exact codec compatibility, benchmark evidence, and an
-eight-module durable revision-manifest integration test.
-
-Remaining storage work is deployment-oriented: representative concurrent
-PostgreSQL/distributed benchmarks, encryption-at-rest integration, retention,
-backup/restore drills, and object-body persistence. None blocks another domain
-module from using the current local durable contract.
+Extend ADR 0017 with an independently annotated, representative domain corpus
+and a downstream claim-compatibility benchmark for temporal, jurisdictional,
+and reference-frame scope. Keep context relation conformance separate from the
+consumer policy, and require version/checksum/provenance preservation before
+considering any production semantic change.

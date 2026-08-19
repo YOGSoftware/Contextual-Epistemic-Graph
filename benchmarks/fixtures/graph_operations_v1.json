@@ -1,0 +1,20 @@
+{
+  "schema_version": "ceg.benchmark.fixture.v1",
+  "dataset": {
+    "id": "ceg-graph-operations",
+    "version": "1.0.0",
+    "module": "graph",
+    "task": "simple-path traversal and induced projection conformance",
+    "license": "CC0-1.0",
+    "split": {"name": "benchmark", "method": "curated structural cases; no train/test fitting"},
+    "annotation_provenance": ["docs/KNOWLEDGE_GRAPH.md", "docs/adr/0013-graph-structure-and-traversal-baseline.md"]
+  },
+  "cases": [
+    {"id": "linear-depth-two", "module": "graph", "operation": "traverse", "subgroup": "acyclic", "input": {"nodes": ["a", "b", "c"], "edges": [["ab", "a", "b"], ["bc", "b", "c"]], "start": "a", "max_depth": 2}, "expected": {"outcome": "paths:3", "path_count": 3}, "must_preserve": ["graph_revision", "query_revision", "path_order", "provenance", "activity"], "tags": ["simple-path"]},
+    {"id": "branching", "module": "graph", "operation": "traverse", "subgroup": "branching", "input": {"nodes": ["a", "b", "c"], "edges": [["ac", "a", "c"], ["ab", "a", "b"]], "start": "a", "max_depth": 1}, "expected": {"outcome": "paths:3", "path_count": 3, "terminal_order": ["b", "c"]}, "must_preserve": ["graph_revision", "query_revision", "path_order", "provenance", "activity"], "tags": ["deterministic-order"]},
+    {"id": "cycle-safe", "module": "graph", "operation": "traverse", "subgroup": "cyclic", "input": {"nodes": ["a", "b", "c"], "edges": [["ab", "a", "b"], ["bc", "b", "c"], ["ca", "c", "a"]], "start": "a", "max_depth": 3}, "expected": {"outcome": "paths:3", "path_count": 3}, "must_preserve": ["graph_revision", "query_revision", "simple_paths", "provenance", "activity"], "tags": ["cycle"]},
+    {"id": "isolated-start", "module": "graph", "operation": "traverse", "subgroup": "disconnected", "input": {"nodes": ["a", "b"], "edges": [], "start": "a", "max_depth": 4}, "expected": {"outcome": "paths:1", "path_count": 1}, "must_preserve": ["graph_revision", "query_revision", "path_order", "provenance", "activity"], "tags": ["trivial-path"]},
+    {"id": "induced-edge", "module": "graph", "operation": "induce_subgraph", "subgroup": "projection", "input": {"nodes": ["a", "b", "c"], "edges": [["ab", "a", "b"], ["bc", "b", "c"]], "selection": ["b", "a"]}, "expected": {"outcome": "projection:2:1", "node_count": 2, "edge_count": 1, "node_order": ["a", "b"]}, "must_preserve": ["graph_revision", "projection_identity", "edge_identity", "provenance", "activity"], "tags": ["canonical-order"]},
+    {"id": "empty-projection", "module": "graph", "operation": "induce_subgraph", "subgroup": "projection", "input": {"nodes": ["a", "b"], "edges": [["ab", "a", "b"]], "selection": []}, "expected": {"outcome": "projection:0:0", "node_count": 0, "edge_count": 0, "node_order": []}, "must_preserve": ["graph_revision", "projection_identity", "provenance", "activity"], "tags": ["empty"]}
+  ]
+}

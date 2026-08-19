@@ -71,7 +71,7 @@ From the repository root:
 sh scripts/verify_core_ontology.sh
 ```
 
-The runner executes all six completed modules' pytest, mypy, Ruff check, and
+The runner executes all nine completed modules' pytest, mypy, Ruff check, and
 Ruff format gates. The ontology suite covers vocabulary invariants, abstention, quarantine,
 malformed/adversarial input, canonical-ID collision resistance, context and
 audit-envelope preservation, distinct-subject/activity identity, structured

@@ -1,0 +1,178 @@
+{
+  "schema_version": "ceg.benchmark.fixture.v1",
+  "dataset": {
+    "id": "ceg-context-comparison",
+    "version": "1.0.0",
+    "module": "context",
+    "task": "context relation conformance and false-conflict risk",
+    "license": "CC0-1.0",
+    "split": {
+      "name": "benchmark",
+      "method": "curated structural cases; no train/test fitting"
+    },
+    "annotation_provenance": [
+      "docs/EXAMPLES.md",
+      "docs/E2E_SCENARIOS.md",
+      "docs/adr/0008-context-comparison-baseline.md",
+      "docs/adr/0009-canonical-identities-provenance-and-context-vocabulary.md"
+    ]
+  },
+  "cases": [
+    {
+      "id": "identical-place",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "aligned",
+      "input": {
+        "left": {"id": "place-a-left", "dimensions": [{"axis": "place", "value": "A"}]},
+        "right": {"id": "place-a-right", "dimensions": [{"axis": "place", "value": "A"}]}
+      },
+      "expected": {"outcome": "compatible", "claim_conflict": false},
+      "must_preserve": ["left_revision", "right_revision", "context", "provenance", "activity"],
+      "tags": ["exact", "examples"]
+    },
+    {
+      "id": "population-refinement",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "refinement",
+      "input": {
+        "left": {"id": "population-broad", "dimensions": [{"axis": "treatment", "value": "works"}]},
+        "right": {"id": "population-narrow", "dimensions": [{"axis": "treatment", "value": "works"}, {"axis": "population", "value": "adults"}]}
+      },
+      "expected": {"outcome": "refinement", "claim_conflict": false, "refinement": "right"},
+      "must_preserve": ["left_revision", "right_revision", "context", "provenance", "activity"],
+      "tags": ["examples", "narrower-scope"]
+    },
+    {
+      "id": "reverse-refinement",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "refinement",
+      "input": {
+        "left": {"id": "dose-narrow", "dimensions": [{"axis": "treatment", "value": "works"}, {"axis": "dose", "value": "10mg"}]},
+        "right": {"id": "dose-broad", "dimensions": [{"axis": "treatment", "value": "works"}]}
+      },
+      "expected": {"outcome": "refinement", "claim_conflict": false, "refinement": "left"},
+      "must_preserve": ["left_revision", "right_revision", "context", "provenance", "activity"],
+      "tags": ["orientation", "narrower-scope"]
+    },
+    {
+      "id": "reference-frame-apparent-conflict",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "distinct-scope",
+      "input": {
+        "left": {"id": "geocentric", "dimensions": [{"axis": "frame", "value": "geocentric", "definition": "reference frame"}]},
+        "right": {"id": "heliocentric", "dimensions": [{"axis": "frame", "value": "heliocentric", "definition": "reference frame"}]}
+      },
+      "expected": {"outcome": "context_mismatch", "claim_conflict": false},
+      "must_preserve": ["left_revision", "right_revision", "mismatched_properties", "provenance", "activity"],
+      "tags": ["examples", "false-conflict-risk"]
+    },
+    {
+      "id": "jurisdiction-distinct-scope",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "distinct-scope",
+      "input": {
+        "left": {"id": "jurisdiction-a", "dimensions": [{"axis": "jurisdiction", "value": "A", "definition": "governed by jurisdiction A"}]},
+        "right": {"id": "jurisdiction-b", "dimensions": [{"axis": "jurisdiction", "value": "B", "definition": "governed by jurisdiction B"}]}
+      },
+      "expected": {"outcome": "context_mismatch", "claim_conflict": false},
+      "must_preserve": ["left_revision", "right_revision", "mismatched_properties", "provenance", "activity"],
+      "tags": ["examples", "false-conflict-risk"]
+    },
+    {
+      "id": "temporal-distinct-scope",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "distinct-scope",
+      "input": {
+        "left": {"id": "time-2020", "dimensions": [{"axis": "time", "value": "2020", "definition": "effective date"}]},
+        "right": {"id": "time-2024", "dimensions": [{"axis": "time", "value": "2024", "definition": "effective date"}]}
+      },
+      "expected": {"outcome": "context_mismatch", "claim_conflict": false},
+      "must_preserve": ["left_revision", "right_revision", "mismatched_properties", "provenance", "activity"],
+      "tags": ["examples", "false-conflict-risk"]
+    },
+    {
+      "id": "interpretable-procedure-mismatch",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "mismatch",
+      "input": {
+        "left": {"id": "procedure-a", "dimensions": [{"axis": "procedure", "value": "randomized", "definition": "measurement procedure"}]},
+        "right": {"id": "procedure-b", "dimensions": [{"axis": "procedure", "value": "observational", "definition": "measurement procedure"}]}
+      },
+      "expected": {"outcome": "context_mismatch", "claim_conflict": true},
+      "must_preserve": ["left_revision", "right_revision", "mismatched_properties", "provenance", "activity"],
+      "tags": ["interpretable"]
+    },
+    {
+      "id": "missing-definition",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "underspecified",
+      "input": {
+        "left": {"id": "scale-small", "dimensions": [{"axis": "scale", "value": "small"}]},
+        "right": {"id": "scale-large", "dimensions": [{"axis": "scale", "value": "large"}]}
+      },
+      "expected": {"outcome": "underspecified", "claim_conflict": null},
+      "must_preserve": ["left_revision", "right_revision", "mismatched_properties", "uncertainty", "provenance"],
+      "tags": ["abstention"]
+    },
+    {
+      "id": "empty-context",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "underspecified",
+      "input": {
+        "left": {"id": "empty", "dimensions": []},
+        "right": {"id": "scoped", "dimensions": [{"axis": "place", "value": "A"}]}
+      },
+      "expected": {"outcome": "underspecified", "claim_conflict": null},
+      "must_preserve": ["left_revision", "right_revision", "uncertainty", "provenance", "activity"],
+      "tags": ["abstention"]
+    },
+    {
+      "id": "vocabulary-version-mismatch",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "vocabulary",
+      "input": {
+        "left": {"id": "vocab-v1", "dimensions": [{"axis": "place", "value": "A", "property_version": "1.0.0"}]},
+        "right": {"id": "vocab-v2", "dimensions": [{"axis": "place", "value": "A", "property_version": "2.0.0"}]}
+      },
+      "expected": {"outcome": "underspecified", "claim_conflict": null},
+      "must_preserve": ["left_revision", "right_revision", "mismatched_properties", "uncertainty", "provenance"],
+      "tags": ["version", "abstention"]
+    },
+    {
+      "id": "equal-label-distinct-identity",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "vocabulary",
+      "input": {
+        "left": {"id": "label-left", "dimensions": [{"axis": "place-left", "property_label": "place", "value": "A"}]},
+        "right": {"id": "label-right", "dimensions": [{"axis": "place-right", "property_label": "place", "value": "A"}]}
+      },
+      "expected": {"outcome": "underspecified", "claim_conflict": null},
+      "must_preserve": ["left_revision", "right_revision", "mismatched_properties", "uncertainty", "provenance"],
+      "tags": ["identity", "adversarial"]
+    },
+    {
+      "id": "ambiguous-overlap",
+      "module": "context",
+      "operation": "compare",
+      "subgroup": "overlap",
+      "input": {
+        "left": {"id": "overlap-left", "dimensions": [{"axis": "place", "value": "A"}, {"axis": "population", "value": "adults"}]},
+        "right": {"id": "overlap-right", "dimensions": [{"axis": "place", "value": "A"}, {"axis": "jurisdiction", "value": "B"}]}
+      },
+      "expected": {"outcome": "compatible", "claim_conflict": false},
+      "must_preserve": ["left_revision", "right_revision", "context", "provenance", "activity"],
+      "tags": ["documented-baseline"]
+    }
+  ]
+}

@@ -8,10 +8,9 @@ plus two deterministic baselines — traversal (`traverse` returning
 `TraversalResult` under a `TraversalActivity`) and transformation
 (`induce_subgraph` returning `SubgraphResult` under a `TransformActivity`) — with
 unit, invariant, edge, failure/adversarial, dependency-boundary, and
-core/ontology-integration tests. **Not declared fully complete**: the
-Definition-of-Done audit records one NOT IMPLEMENTED item (the benchmark gate),
-which is deferred staged work permitted by the module's Implementation Milestones
-(step 5 "Benchmark") and Open Decisions sections; no confirmed defect remains.
+core/ontology-integration tests. ADR 0017 adds a checksum-pinned shared fixture
+contract, six traversal/projection golden cases, reproducible metrics, and a
+benchmark report, completing the bounded baseline.
 
 ## Implemented
 
@@ -149,9 +148,9 @@ version, provenance, timestamp, and optional uncertainty.
 - Consumes `core` and `ontology` as documented by `docs/MODULE_MAP.md`. No
   forbidden downstream, economics, governance, storage, API, research, notebook,
   or simulation imports — enforced by `test_dependencies.py`.
-- Results are consumed by reasoning and retrieval (not implemented yet); the
-  core IdKind extension is the only cross-module contract change and is recorded
-  in ADR 0013.
+- Results are consumed by reasoning and will be consumed by retrieval; the core
+  IdKind extension is the only cross-module contract change and is recorded in
+  ADR 0013.
 - Verification reuses the `context` module venv (which has pytest/mypy/ruff and
   resolves `core`/`ontology` on `pythonpath`), following the `models`-module
   precedent in `scripts/verify_core_ontology.sh`.
@@ -190,7 +189,7 @@ MYPYPATH=../core:../ontology ../context/.venv/bin/python -m mypy \
 ```
 
 The repository runner `scripts/verify_core_ontology.sh` executes these graph
-gates plus every other completed module and the eight-module integration contract.
+gates plus every other completed module and the nine-module integration contract.
 
 ## Verification Results
 
@@ -200,16 +199,14 @@ gates plus every other completed module and the eight-module integration contrac
 - `ruff check`: **All checks passed** (C408 dict-literal rewrites applied).
 - `ruff format --check`: **23 files already formatted**.
 - Cross-module integration: **PASS** — `sh scripts/verify_core_ontology.sh` is
-  green end-to-end, including graph/storage gates and the eight-module
-  integration contract (5 tests; **544 total tests**).
+  green end-to-end, including graph/storage/reasoning gates and the nine-module
+  integration and benchmark contract (13 tests; **605 total tests**).
 
 ## Known Limitations
 
-- **Benchmark gate NOT IMPLEMENTED**: no graph benchmark (dataset/version/
-  license, baseline, metrics, confidence intervals, CI) exists. The KNOWLEDGE_GRAPH
-  and EXAMPLES.md graph semantics are encoded as documented behavior, not a
-  loadable golden-fixture file. Thresholds, aggregation, ranking, and
-  performance tradeoffs remain open per AGENTS.md Open Decisions.
+- The CC0 v1 corpus is a small structural conformance benchmark, not
+  representative large-graph workload evidence. Path-explosion limits remain
+  covered by adversarial unit tests; see `BENCHMARK_REPORT.md`.
 - External text (`Node.label`, `Edge.derivation/label`, `Graph.label`) is
   length-bounded and validated but does not reject control/format characters the
   way core `Id` does (a hardening consistency gap, consistent with the sibling
@@ -222,11 +219,8 @@ gates plus every other completed module and the eight-module integration contrac
 
 ## Deferred Work
 
-- Benchmark (Implementation Milestone 5): dataset/version/license, split,
-  baseline, metrics, confidence intervals, calibration, resource cost,
-  subgroup/error analysis, reproducible seeds.
-- Cross-module integration tests once reasoning/retrieval modules are
-  implemented (graph -> reasoning, retrieval contract).
+- Cross-module integration with reasoning is implemented; retrieval integration
+  remains deferred until that module exists.
 - Aggregation / ranking / canonical-form (RDF vs property-graph) decisions
   pending benchmark (KNOWLEDGE_GRAPH.md open decisions).
 - Control-character rejection for external text; naive-timestamp rejection.
@@ -263,13 +257,11 @@ Per `ceg/graph/AGENTS.md` Definition of Done:
 | Requirement | Status | Evidence |
 |---|---|---|
 | Owned behavior works through public contracts | PASS | All domain objects exported via `__init__.py` `__all__`; `traverse` returns `TraversalResult` and `induce_subgraph` returns `SubgraphResult`; 112 tests pass |
-| Tests and benchmark gates pass | PASS (tests) / NOT IMPLEMENTED (benchmark) | 112 tests green (unit/invariant/edge/failure/adversarial/dependency-boundary/core-integration); no graph benchmark exists — deferred staged work per Milestones 5 / Open Decisions |
+| Tests and benchmark gates pass | PASS | 112 module tests plus `ceg-graph-operations` v1.0.0: 6/6 cases, subgroup/error analysis, runtime CI and resource cost |
 | Provenance/failures are visible | PASS | `GraphObject` requires `ProvenanceRef` (`MissingProvenanceError`); typed failures `MalformedInputError`/`ResourceLimitError`/`MissingProvenanceError`; `Uncertainty` on abstention; activities carry method/version/provenance/time |
-| docs/ADR are current | PASS | `docs/adr/0013` records the traversal/transformation baselines and the core IdKind contract extension |
+| docs/ADR are current | PASS | ADR 0013 records graph semantics; ADR 0017 records the shared fixture contract |
 | No forbidden dependency or cross-module redesign | PASS | `test_dependencies.py` import scan green; only core + ontology + stdlib imported; no downstream/economics/storage; the core IdKind change is a documented, backward-compatible extension, not a redesign |
 
-Milestones (AGENTS.md): value types (2) PASS, minimal baseline (3) PASS,
-invariants/adversarial tests (4) PASS, terms-and-fixtures (1) PARTIAL (design
-docs read; EXAMPLES.md graph semantics documented but not wired as loadable
-golden fixtures), benchmark (5) NOT IMPLEMENTED, document limitations + stabilize
-contract (6) PASS (docstrings, ADR 0013, and this report).
+Milestones (AGENTS.md): terms/fixtures, value types, minimal baseline,
+invariants/adversarial tests, benchmark, and documented stable bounded contract
+all PASS.

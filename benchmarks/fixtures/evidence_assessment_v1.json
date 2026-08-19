@@ -1,0 +1,22 @@
+{
+  "schema_version": "ceg.benchmark.fixture.v1",
+  "dataset": {
+    "id": "ceg-evidence-assessment",
+    "version": "1.0.0",
+    "module": "evidence",
+    "task": "declared bearing and source-dependence conformance",
+    "license": "CC0-1.0",
+    "split": {"name": "benchmark", "method": "curated structural cases; no train/test fitting"},
+    "annotation_provenance": ["docs/EXAMPLES.md", "docs/adr/0010-evidence-assessment-baseline.md", "DONG-ETAL-2009"]
+  },
+  "cases": [
+    {"id": "declared-support", "module": "evidence", "operation": "bearing", "subgroup": "bearing", "input": {"direction": "support"}, "expected": {"outcome": "support", "abstained": false}, "must_preserve": ["evidence_revision", "claim", "provenance", "activity"], "tags": ["declared"]},
+    {"id": "declared-weaken", "module": "evidence", "operation": "bearing", "subgroup": "bearing", "input": {"direction": "weaken"}, "expected": {"outcome": "weaken", "abstained": false}, "must_preserve": ["evidence_revision", "claim", "provenance", "activity"], "tags": ["failed-replication"]},
+    {"id": "declared-neutral", "module": "evidence", "operation": "bearing", "subgroup": "bearing", "input": {"direction": "neutral"}, "expected": {"outcome": "neutral", "abstained": false}, "must_preserve": ["evidence_revision", "claim", "provenance", "activity"], "tags": ["declared"]},
+    {"id": "missing-direction", "module": "evidence", "operation": "bearing", "subgroup": "abstention", "input": {"direction": null}, "expected": {"outcome": "unknown", "abstained": true}, "must_preserve": ["evidence_revision", "claim", "uncertainty", "provenance"], "tags": ["unknown-is-valid"]},
+    {"id": "independent-sources", "module": "evidence", "operation": "dependence", "subgroup": "independent", "input": {"items": [{"id": "e1", "source": "s1"}, {"id": "e2", "source": "s2"}, {"id": "e3", "source": "s3"}]}, "expected": {"outcome": "independent", "abstained": false, "dependent_count": 0}, "must_preserve": ["evidence_revisions", "sources", "provenance", "activity"], "tags": ["examples"]},
+    {"id": "shared-source", "module": "evidence", "operation": "dependence", "subgroup": "dependent", "input": {"items": [{"id": "e1", "source": "shared"}, {"id": "e2", "source": "shared"}, {"id": "e3", "source": "other"}]}, "expected": {"outcome": "dependent", "abstained": false, "dependent_count": 2}, "must_preserve": ["evidence_revisions", "sources", "provenance", "activity"], "tags": ["examples", "double-counting"]},
+    {"id": "copy-edge", "module": "evidence", "operation": "dependence", "subgroup": "dependent", "input": {"items": [{"id": "e1", "source": "s1"}, {"id": "e2", "source": "s2", "copies": "e1"}]}, "expected": {"outcome": "dependent", "abstained": false, "dependent_count": 1}, "must_preserve": ["evidence_revisions", "sources", "provenance", "activity"], "tags": ["examples", "exact-revision"]},
+    {"id": "incomplete-copy-graph", "module": "evidence", "operation": "dependence", "subgroup": "abstention", "input": {"items": [{"id": "e2", "source": "s2", "copies": "outside"}]}, "expected": {"outcome": "underspecified", "abstained": true, "dependent_count": 0}, "must_preserve": ["evidence_revisions", "uncertainty", "provenance", "activity"], "tags": ["incomplete-graph"]}
+  ]
+}

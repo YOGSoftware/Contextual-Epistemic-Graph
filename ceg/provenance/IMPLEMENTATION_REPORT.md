@@ -122,7 +122,8 @@ Final verified results:
 - mypy: **Success, no issues**;
 - Ruff lint: **passed**;
 - Ruff format: **17 files already formatted**;
-- full eight-module runner: **544 passed**, including **5 integration tests**.
+- full nine-module runner: **605 passed**, including **6 integration tests**
+  and **7 shared benchmark-contract tests**.
 
 ## Known Limitations and Deferred Work
 
@@ -140,7 +141,7 @@ Final verified results:
   exact/latest/history queries, stale failures, and pinned derivations are
   implemented through the public port.
 - **Tests/types/lint — PASS.** All module and aggregate gates are green; the
-  repository runner reports 544 passing tests.
+  repository runner reports 605 passing tests.
 - **Provenance/failures visible — PASS.** Provenance is required; absent,
   malformed, stale, adversarial, and resource-limit outcomes remain distinct.
 - **Docs/ADR current — PASS.** ADR 0012 and the resolved fix report record the

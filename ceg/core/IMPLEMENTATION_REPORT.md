@@ -91,8 +91,9 @@ Setup: `python3 -m venv .venv && .venv/bin/python -m pip install pytest mypy ruf
 
 - Benchmark fixtures from `docs/EXAMPLES.md` (executable fixtures are a future milestone; the classifications and value types they exercise are implemented).
 - Further downstream contract tests as unfinished consumers are implemented;
-  the current eight-module integration suite exercises core identity, version,
-  provenance, error, context, evidence, models, graph, and storage boundaries.
+  the current nine-module integration suite exercises core identity, version,
+  provenance, error, context, evidence, models, graph, storage, and reasoning
+  boundaries.
 
 ## Contract Changes
 

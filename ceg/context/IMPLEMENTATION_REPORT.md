@@ -7,10 +7,9 @@ value types (Context, Dimension, Definition, Uncertainty, ContextObject) plus a
 deterministic context-comparison baseline (`compare_contexts` returning
 `CompatibilityResult` under a distinct `ComparisonActivity`), with unit,
 invariant, edge, failure/adversarial, dependency-boundary, and core-integration
-tests. **Not declared fully complete**: the Definition-of-Done audit records one
-NOT IMPLEMENTED item (the benchmark gate), which is deferred staged work
-permitted by the module's Implementation Milestones (step 5 "Benchmark") and
-Open Decisions sections; no confirmed defect remains.
+tests. The checksum-pinned fixture corpus, false-conflict sentinel, shared
+benchmark contract, reproducibility tests, and benchmark report complete the
+bounded milestone under ADR 0017.
 
 ## Implemented
 
@@ -90,7 +89,8 @@ identity, version, provenance, timestamp, and optional uncertainty.
   silently applied.
 - **Deterministic equality baseline**: classification is deterministic over
   immutable inputs; the result carries `mismatched` keys so downstream can
-  decide per-axis tolerance (false-conflict is an open benchmark target).
+  decide per-axis tolerance. The benchmark now quantifies naïve downstream
+  false-conflict risk without erasing distinct scopes.
 - **Abstention over guessing**: any differing shared axis lacking a `Definition`
   on both sides, or an empty-dimension context, yields `UNDERSPECIFIED` — never
   a truth verdict ("unknown is valid"). `CONTEXT_MISMATCH` requires *every*
@@ -113,8 +113,8 @@ identity, version, provenance, timestamp, and optional uncertainty.
 - Consumes `core` and `ontology` as documented by `docs/MODULE_MAP.md`.
   No forbidden downstream, economics, governance, storage, API, research,
   notebook, or simulation imports — enforced by `test_dependencies.py`.
-- Results are consumed by reasoning, novelty, and validation (not implemented
-  yet); no cross-module contract change was made.
+- Results are consumed by reasoning and will be consumed by novelty and
+  validation; no cross-module contract change was made.
 
 ## Tests Added
 
@@ -143,7 +143,7 @@ MYPYPATH=../core .venv/bin/python -m mypy --cache-dir=/tmp/ceg-context-mypy cont
 ```
 
 The repository runner `scripts/verify_core_ontology.sh` now executes these
-context gates plus every other completed module and the eight-module integration
+context gates plus every other completed module and the nine-module integration
 contract.
 
 ## Verification Results
@@ -157,12 +157,10 @@ contract.
 
 ## Known Limitations
 
-- **Benchmark gate NOT IMPLEMENTED**: no context benchmark (dataset/version/
-  license, baseline, metrics, confidence intervals, CI) exists. The EXAMPLES.md
-  context cases are encoded inline as tests in `test_comparison.py` (EXAMPLES.md
-  is a declarative future-fixture table, not a loadable golden-fixture file).
-  Thresholds, aggregation, and performance tradeoffs remain open per AGENTS.md
-  Open Decisions.
+- The CC0 v1 corpus is a small curated structural benchmark, not a population
+  sample. It reports 12/12 contract conformance and a 3/7 naïve downstream
+  false-conflict risk for reference-frame, jurisdiction, and temporal scopes;
+  see `BENCHMARK_REPORT.md`. This does not justify hiding context mismatches.
 - External text (`Dimension.key/value`, `Definition.term/text/framework`) is
   length-bounded and validated but does not reject control/format characters the
   way core `Id` does (a hardening consistency gap).
@@ -171,12 +169,9 @@ contract.
 
 ## Deferred Work
 
-- Benchmark (Implementation Milestone 5): dataset/version/license, split,
-  baseline, metrics, confidence intervals, calibration, resource cost,
-  subgroup/error analysis, reproducible seeds.
-- Per-axis tolerance for compatible versioned claims (time/jurisdiction) as
-  compatible — a downstream reasoning/novelty decision and an open benchmark
-  target (docs/ROADMAP.md Phase 3 "false-conflict").
+- Any per-axis claim-compatibility policy remains a downstream
+  reasoning/novelty decision. The new false-conflict sentinel supplies evidence
+  for that future contract without changing context relation semantics.
 - Control-character rejection for external text; naive-timestamp rejection.
 
 ## Contract Changes
@@ -205,7 +200,7 @@ Per `ceg/context/AGENTS.md` Definition of Done:
 | Requirement | Status | Evidence |
 |---|---|---|
 | Owned behavior works through public contracts | PASS | All domain objects exported via `__init__.py` `__all__`; `compare_contexts` returns `CompatibilityResult`; 64 tests pass |
-| Tests and benchmark gates pass | PASS (tests) / NOT IMPLEMENTED (benchmark) | 64 tests green (unit/invariant/edge/failure/adversarial/dependency-boundary/core-integration); no context benchmark exists — deferred staged work per Milestones 5 / Open Decisions |
+| Tests and benchmark gates pass | PASS | 64 module tests plus checksum/schema/golden benchmark tests; 12/12 fixture conformance; runtime CI and resource cost published |
 | Provenance/failures are visible | PASS | `ContextObject` requires `ProvenanceRef` (`MissingProvenanceError`); typed failures `MalformedInputError`/`ResourceLimitError`; `Uncertainty` on abstention; activity carries method/version/provenance/time |
-| docs/ADR are current | PASS | `docs/adr/0002` (claims/context separation) consistent; `docs/adr/0008` records the comparison baseline |
+| docs/ADR are current | PASS | ADRs 0002/0008 remain consistent; ADR 0017 records the shared benchmark and false-conflict contract |
 | No forbidden dependency or cross-module redesign | PASS | `test_dependencies.py` import scan green; only core + ontology + stdlib imported; no downstream/economics/storage |

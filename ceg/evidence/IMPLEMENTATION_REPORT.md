@@ -1,12 +1,11 @@
 # ceg/evidence — Implementation Report
 
 ## Status
-**PARTIAL / READY for the deterministic baseline** (smallest correct module per
+**COMPLETE / READY for the bounded deterministic baseline** (smallest correct module per
 ceg/evidence/AGENTS.md). All public contracts work, the module test suite passes
-(75 tests), lint/type/format gates pass, and the ADR for the assessment baseline
-is recorded. Two DoD items are PARTIAL/BLOCKED: the benchmark gate and
-golden-fixture tests that load docs/EXAMPLES.md directly. See
-"Definition-of-Done Audit" below.
+(77 tests), lint/type/format gates pass, and the ADR for the assessment baseline
+is recorded. ADR 0017 adds a checksum-pinned shared fixture contract, eight
+golden cases, reproducible metrics, and a benchmark report.
 
 ## Implemented
 The evidence module owns observations, evidential artifacts, source dependence,
@@ -49,6 +48,8 @@ timestamp, and an optional uncertainty note.
 - `ceg/evidence/tests/test_assessment.py`, `test_evidence.py`,
   `test_observation.py`, `test_source_link.py`, `test_uncertainty.py`,
   `test_dependence.py` — unit/invariant/adversarial tests.
+- `ceg/evidence/tests/test_dependencies.py` — declared-upstream and forbidden-
+  dependency AST regression scan.
 - `docs/adr/0010-evidence-assessment-baseline.md` — ADR for the assessment
   baselines (DoD: docs/ADR current).
 
@@ -129,35 +130,32 @@ pattern in `scripts/verify_core_ontology.sh`:
 - `python -m ruff format --check --no-cache evidence tests`
 
 ## Verification Results
-- **pytest**: `75 passed` (module unit + invariant + adversarial suite).
-- **mypy**: `Success: no issues found in 15 source files`.
+- **pytest**: `77 passed` (module unit + invariant + adversarial suite).
+- **mypy**: `Success: no issues found in 16 source files`.
 - **ruff check**: `All checks passed!`.
-- **ruff format --check**: `15 files already formatted`.
+- **ruff format --check**: `16 files already formatted`.
 - **Cross-module integration**: **PASS** — the completed-modules integration
   test resolves evidence provenance anchors and verifies evidence/item versions
   survive assessment and dependence results alongside ontology/context/models.
-- **Benchmark**: UNVERIFIED — no benchmark harness exists for evidence.
+- **Benchmark**: PASS — 8/8 CC0 v1 golden cases, zero preservation failures,
+  subgroup/abstention analysis, runtime bootstrap interval, and resource cost.
 
 ## Known Limitations
-- No golden-fixture tests load `docs/EXAMPLES.md` directly; the implemented
-  behavior matches the documented cases (failed replication, copied vs
-  independent evidence, unknown-is-valid), but fixtures are not wired into the
-  test suite.
+- The fixture corpus is curated structural conformance evidence, not a sampled
+  estimate of real-world evidence quality or source reliability.
 - `assess_evidence` result identity omits direction/link (documented decision);
   two records sharing id/version/claim but differing in bearing would share a
   result identity — acceptable under the versioned-record contract.
 - Assessment uncertainty is not a copy of the source evidence's uncertainty
   (documented decision consistent with sibling modules).
-- No benchmark evidence yet: thresholds, aggregation, and per-source weighting
-  remain open per AGENTS.md until benchmarked.
+- No aggregation or per-source weighting is inferred by this baseline; such a
+  semantic extension requires a separate benchmarked contract.
 
 ## Deferred Work
-- Benchmark harness + dataset/version/license, baseline, metrics, confidence
-  intervals, calibration, resource cost, subgroup/error analysis, seeds.
-- Golden-fixture tests wired to `docs/EXAMPLES.md`.
-- Cross-module integration tests once reasoning/validation modules are
-  implemented (evidence -> reasoning, validation contract).
-- Aggregation / per-source weighting decisions pending benchmark.
+- Validation integration remains deferred until that module exists. Evidence
+  to reasoning integration is implemented.
+- Aggregation/per-source weighting would require representative external data,
+  explicit annotation provenance, and a new ADR-backed benchmark contract.
 
 ## Contract Changes
 No change to upstream contracts: evidence consumes only core, whose public
@@ -185,13 +183,12 @@ Per `ceg/evidence/AGENTS.md` Definition of Done:
 | Requirement | Status | Evidence |
 |---|---|---|
 | Owned behavior works through public contracts | PASS | `assess_evidence`/`assess_dependence` verified; public interfaces documented in `__init__.py` and module docstrings |
-| Tests pass | PASS | pytest `75 passed` (command above) |
-| Benchmark gates pass | BLOCKED | no benchmark harness; deferred |
+| Tests pass | PASS | pytest `77 passed` (command above) |
+| Benchmark gates pass | PASS | `ceg-evidence-assessment` v1.0.0; 8/8 cases, subgroup/error/abstention analysis, runtime CI and resource cost |
 | Provenance/failures visible | PASS | `ProvenanceRef` required on all records; `MissingProvenanceError`, `MalformedInputError`, `ResourceLimitError` typed failures; uncertainty notes on abstention |
-| docs/ADR current | PASS | ADR 0003 matches implementation; ADR 0010 added for the assessment baselines |
+| docs/ADR current | PASS | ADRs 0003/0010 match implementation; ADR 0017 records the shared fixture contract |
 | No forbidden dependency / cross-module redesign | PASS | evidence imports only core; no economics/notebooks/storage/API imports |
 
-Milestones (AGENTS.md): value types (2) PASS, minimal baseline (3) PASS,
-invariants/adversarial tests (4) PASS, terms-and-fixtures (1) PARTIAL (fixtures
-exist but not wired into tests), benchmark (5) BLOCKED, document limitations +
-stabilize contract (6) PARTIAL (docstrings + ADR + this report).
+Milestones (AGENTS.md): terms/fixtures, value types, minimal baseline,
+invariants/adversarial tests, benchmark, and documented stable bounded contract
+all PASS.

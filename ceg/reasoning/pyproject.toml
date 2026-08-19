@@ -1,0 +1,31 @@
+[project]
+name = "ceg-reasoning"
+version = "0.1.0"
+description = "CEG symbolic, probabilistic, argumentation, and coordination baselines"
+requires-python = ">=3.10"
+dependencies = [
+  "ceg-core",
+  "ceg-graph",
+  "ceg-context",
+  "ceg-evidence",
+  "ceg-models",
+  "ceg-provenance",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [
+  ".",
+  "symbolic",
+  "probabilistic",
+  "argumentation",
+  "../core",
+  "../ontology",
+  "../graph",
+  "../context",
+  "../evidence",
+  "../models",
+  "../provenance",
+]
+testpaths = ["tests", "symbolic/tests", "probabilistic/tests", "argumentation/tests"]
+addopts = "-q"
+

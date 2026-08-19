@@ -58,9 +58,27 @@ MYPYPATH=../core ../context/.venv/bin/python -m mypy \
 ../context/.venv/bin/python -m ruff check --no-cache storage tests
 ../context/.venv/bin/python -m ruff format --check --no-cache storage tests
 
+cd "$repository_dir/ceg/reasoning"
+../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../graph:../context:../evidence:../models:../provenance:symbolic:probabilistic:argumentation \
+  ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-reasoning-mypy \
+  reasoning symbolic/symbolic probabilistic/probabilistic \
+  argumentation/argumentation tests symbolic/tests probabilistic/tests \
+  argumentation/tests
+../context/.venv/bin/python -m ruff check --no-cache \
+  reasoning symbolic probabilistic argumentation tests conftest.py benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache \
+  reasoning symbolic probabilistic argumentation tests conftest.py benchmarks
+
 cd "$repository_dir"
-PYTHONPATH=ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage \
+PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation \
   ceg/context/.venv/bin/python -m pytest -p no:cacheprovider \
-  tests/integration/test_completed_modules.py
-ceg/context/.venv/bin/python -m ruff check --no-cache tests/integration
-ceg/context/.venv/bin/python -m ruff format --check --no-cache tests/integration
+  tests/integration tests/benchmarks
+MYPYPATH=.:ceg/core:ceg/ontology:ceg/context:ceg/evidence:ceg/models:ceg/graph \
+  ceg/context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-benchmarks-mypy benchmarks tests/benchmarks
+ceg/context/.venv/bin/python -m ruff check --no-cache \
+  benchmarks tests/integration tests/benchmarks
+ceg/context/.venv/bin/python -m ruff format --check --no-cache \
+  benchmarks tests/integration tests/benchmarks

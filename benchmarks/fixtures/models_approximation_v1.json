@@ -1,0 +1,44 @@
+{
+  "schema_version": "ceg.benchmark.fixture.v1",
+  "dataset": {
+    "id": "ceg-models-approximation",
+    "version": "1.0.0",
+    "module": "models",
+    "task": "declared approximation conformance",
+    "license": "CC0-1.0",
+    "split": {"name": "benchmark", "method": "curated structural cases; no train/test fitting"},
+    "annotation_provenance": ["docs/EXAMPLES.md", "docs/adr/0011-models-record-and-approximation-baseline.md"]
+  },
+  "cases": [
+    {
+      "id": "exact-declaration-with-domain", "module": "models", "operation": "assess_approximation", "subgroup": "declared",
+      "input": {"declaration": "exact", "narrow_version": "2.0.0", "broad_version": "3.0.0", "validity_context": {"id": "weak-field", "dimensions": [{"axis": "regime", "value": "weak-field"}]}},
+      "expected": {"outcome": "approximates", "abstained": false, "validity_count": 1},
+      "must_preserve": ["narrow_revision", "broad_revision", "context", "provenance", "activity"], "tags": ["examples", "validity-domain"]
+    },
+    {
+      "id": "exact-declaration-no-domain", "module": "models", "operation": "assess_approximation", "subgroup": "declared",
+      "input": {"declaration": "exact", "narrow_version": "2.0.0", "broad_version": "3.0.0"},
+      "expected": {"outcome": "approximates", "abstained": false, "validity_count": 0, "uncertainty": true},
+      "must_preserve": ["narrow_revision", "broad_revision", "uncertainty", "provenance", "activity"], "tags": ["missing-domain"]
+    },
+    {
+      "id": "no-declaration", "module": "models", "operation": "assess_approximation", "subgroup": "abstention",
+      "input": {"declaration": "none", "narrow_version": "2.0.0", "broad_version": "3.0.0"},
+      "expected": {"outcome": "underspecified", "abstained": true, "validity_count": 0},
+      "must_preserve": ["narrow_revision", "broad_revision", "uncertainty", "provenance", "activity"], "tags": ["unknown-is-valid"]
+    },
+    {
+      "id": "broader-version-mismatch", "module": "models", "operation": "assess_approximation", "subgroup": "version",
+      "input": {"declaration": "wrong_version", "narrow_version": "2.0.0", "broad_version": "3.0.0"},
+      "expected": {"outcome": "underspecified", "abstained": true, "validity_count": 0},
+      "must_preserve": ["narrow_revision", "broad_revision", "uncertainty", "provenance", "activity"], "tags": ["exact-revision"]
+    },
+    {
+      "id": "different-model-declaration", "module": "models", "operation": "assess_approximation", "subgroup": "unrelated",
+      "input": {"declaration": "wrong_model", "narrow_version": "2.0.0", "broad_version": "3.0.0"},
+      "expected": {"outcome": "unrelated", "abstained": false, "validity_count": 0},
+      "must_preserve": ["narrow_revision", "broad_revision", "provenance", "activity"], "tags": ["identity"]
+    }
+  ]
+}

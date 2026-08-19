@@ -2,6 +2,13 @@
 
 from datetime import datetime, timezone
 
+from argumentation import (
+    Argument,
+    ArgumentationActivity,
+    ExtensionSemantics,
+    SemanticsProfile,
+    grounded_extension,
+)
 from context import ComparisonActivity, Context, Definition, Dimension, compare_contexts
 from core import Id, IdKind, ProvenanceRef, Version
 from evidence import (
@@ -44,6 +51,13 @@ from ontology import (
     ValidationSubject,
     validate_shape,
 )
+from probabilistic import (
+    BeliefModel,
+    Distribution,
+    EvidenceLikelihood,
+    ProbabilityActivity,
+    update_belief,
+)
 from provenance import (
     Activity,
     ActivityRevisionRef,
@@ -52,6 +66,14 @@ from provenance import (
     InMemoryLineageStore,
     ProvenanceAnchor,
     ProvenanceEntity,
+)
+from reasoning import (
+    CompositeStatus,
+    MethodKind,
+    ReasoningActivity,
+    ReasoningRequest,
+    compose,
+    record_method_result,
 )
 from storage import (
     BlobRef,
@@ -62,6 +84,14 @@ from storage import (
     RoleAuthorizationPolicy,
     SQLiteRepositoryAdapter,
     StorageAction,
+)
+from symbolic import (
+    Literal,
+    LogicKind,
+    LogicProfile,
+    SymbolicActivity,
+    TheoryInput,
+    infer,
 )
 
 NOW = datetime(2026, 8, 15, tzinfo=timezone.utc)
@@ -712,3 +742,203 @@ def test_graph_and_storage_preserve_completed_module_revisions_and_lineage(tmp_p
         )
         assert restored_snapshot is not None
         assert restored_snapshot.records == (manifest_record,)
+
+
+def test_reasoning_losslessly_composes_upstream_revisions_and_persists_result():
+    claim = Id(IdKind.CLAIM, "reasoning-claim")
+    claim_version = Version(4)
+    scope = Context(
+        id=Id(IdKind.CONTEXT, "reasoning-scope"),
+        version=Version(2),
+        provenance=provenance_ref("reasoning-context-source"),
+        timestamp=NOW,
+        dimensions=(Dimension(vocabulary_property("reasoning-regime"), "bounded"),),
+    )
+    model = Model(
+        id=Id(IdKind.MODEL, "reasoning-model"),
+        version=Version(3),
+        provenance=provenance_ref("reasoning-model-source"),
+        timestamp=NOW,
+        assumptions=(),
+        parameters=(),
+        predictions=(Prediction("target", target=claim, context=scope),),
+    )
+    input_graph = Graph(
+        id=Id(IdKind.GRAPH, "reasoning-graph"),
+        version=Version(5),
+        provenance=provenance_ref("reasoning-graph-source"),
+        timestamp=NOW,
+    )
+
+    symbolic_result = infer(
+        TheoryInput(
+            id=Id(IdKind.QUERY, "reasoning-theory"),
+            version=Version(6),
+            provenance=provenance_ref("reasoning-theory-source"),
+            timestamp=NOW,
+            claim=claim,
+            claim_version=claim_version,
+            target=Literal("target"),
+            facts=(Literal("target"),),
+            rules=(),
+            graph=input_graph,
+            context=scope,
+            models=(model,),
+        ),
+        LogicProfile(
+            id=Id(IdKind.MODEL, "reasoning-logic-profile"),
+            version=Version(1),
+            provenance=provenance_ref("reasoning-logic-profile-source"),
+            timestamp=NOW,
+            logic=LogicKind.HORN_FORWARD,
+            max_steps=16,
+        ),
+        SymbolicActivity(
+            id=Id(IdKind.ACTIVITY, "reasoning-symbolic-run"),
+            version=Version(7),
+            provenance=provenance_ref("reasoning-symbolic-activity"),
+            timestamp=NOW,
+            method="ceg.symbolic.horn-forward-v1",
+        ),
+    )
+
+    item = Evidence(
+        id=Id(IdKind.EVIDENCE, "reasoning-evidence"),
+        version=Version(8),
+        provenance=provenance_ref("reasoning-evidence-source"),
+        timestamp=NOW,
+        observation=Id(IdKind.OBSERVATION, "reasoning-observation"),
+        observation_version=Version(2),
+        claim=claim,
+        link=SourceLink(
+            item=Id(IdKind.EVIDENCE, "reasoning-evidence"),
+            source=Id(IdKind.SOURCE, "reasoning-source"),
+        ),
+        direction=EvidenceDirection.SUPPORT,
+        label="reasoning evidence",
+    )
+    dependence = assess_dependence(
+        (item,),
+        EvidenceActivity(
+            id=Id(IdKind.ACTIVITY, "reasoning-dependence-run"),
+            version=Version(2),
+            provenance=provenance_ref("reasoning-dependence-activity"),
+            timestamp=NOW,
+            method="ceg.evidence.dependence-v1",
+        ),
+    )
+    probabilistic_result = update_belief(
+        BeliefModel(
+            id=Id(IdKind.MODEL, "reasoning-belief"),
+            version=Version(9),
+            provenance=provenance_ref("reasoning-belief-source"),
+            timestamp=NOW,
+            target=claim,
+            target_version=claim_version,
+            context=scope,
+            model=model,
+            prior=Distribution(("true", "false"), (0.5, 0.5)),
+        ),
+        (EvidenceLikelihood(evidence=item, if_true=0.8, if_false=0.2),),
+        dependence,
+        ProbabilityActivity(
+            id=Id(IdKind.ACTIVITY, "reasoning-probability-run"),
+            version=Version(10),
+            provenance=provenance_ref("reasoning-probability-activity"),
+            timestamp=NOW,
+            method="ceg.probabilistic.binary-bayes-v1",
+        ),
+    )
+
+    argument = Argument(
+        id=Id(IdKind.ARGUMENT, "reasoning-argument"),
+        version=Version(11),
+        provenance=provenance_ref("reasoning-argument-source"),
+        timestamp=NOW,
+        conclusion=claim,
+        conclusion_version=claim_version,
+        premises=((item.id, item.version),),
+        context=scope,
+    )
+    argumentation_result = grounded_extension(
+        claim,
+        claim_version,
+        scope,
+        (argument,),
+        (),
+        (),
+        SemanticsProfile(
+            id=Id(IdKind.MODEL, "reasoning-semantics-profile"),
+            version=Version(1),
+            provenance=provenance_ref("reasoning-semantics-profile-source"),
+            timestamp=NOW,
+            semantics=ExtensionSemantics.GROUNDED,
+        ),
+        ArgumentationActivity(
+            id=Id(IdKind.ACTIVITY, "reasoning-argumentation-run"),
+            version=Version(12),
+            provenance=provenance_ref("reasoning-argumentation-activity"),
+            timestamp=NOW,
+            method="ceg.argumentation.grounded-v1",
+        ),
+    )
+
+    request = ReasoningRequest(
+        id=Id(IdKind.QUERY, "reasoning-request"),
+        version=Version(13),
+        provenance=provenance_ref("reasoning-request-source"),
+        timestamp=NOW,
+        target=claim,
+        target_version=claim_version,
+        context=scope,
+        methods=(
+            MethodKind.SYMBOLIC,
+            MethodKind.PROBABILISTIC,
+            MethodKind.ARGUMENTATION,
+        ),
+    )
+    wrapped = tuple(
+        record_method_result(result)
+        for result in (symbolic_result, probabilistic_result, argumentation_result)
+    )
+    composite = compose(
+        request,
+        wrapped,
+        ReasoningActivity(
+            id=Id(IdKind.ACTIVITY, "reasoning-compose-run"),
+            version=Version(14),
+            provenance=provenance_ref("reasoning-compose-activity"),
+            timestamp=NOW,
+            method="ceg.reasoning.lossless-compose-v1",
+        ),
+    )
+
+    assert composite.status is CompositeStatus.COMPLETE
+    assert composite.target == claim
+    assert composite.target_version == claim_version
+    assert composite.context is scope
+    assert tuple(result.result for result in composite.results) == (
+        symbolic_result,
+        probabilistic_result,
+        argumentation_result,
+    )
+    assert (symbolic_result.graph, symbolic_result.graph_version) == (
+        input_graph.id,
+        input_graph.version,
+    )
+    assert symbolic_result.model_revisions == ((model.id, model.version),)
+    assert probabilistic_result.evidence_revisions == ((item.id, item.version),)
+    assert argumentation_result.arguments == ((argument.id, argument.version),)
+
+    repository = InMemoryRepositoryAdapter()
+    stored = repository.append_record(
+        Record(
+            id=composite.id,
+            version=composite.version,
+            provenance=composite.provenance,
+            timestamp=composite.timestamp,
+            payload=composite,
+        )
+    )
+    assert repository.record(composite.id, composite.version) is stored
+    assert stored.payload is composite

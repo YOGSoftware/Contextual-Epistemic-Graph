@@ -1,0 +1,581 @@
+"""Adapters from shared fixture cases to implemented module public APIs."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any
+
+from context import ComparisonActivity, Context, Definition, Dimension, compare_contexts
+from core import Id, IdKind, ProvenanceRef, Version
+from evidence import (
+    Evidence,
+    EvidenceActivity,
+    EvidenceDirection,
+    SourceLink,
+    assess_dependence,
+    assess_evidence,
+)
+from graph import (
+    Edge,
+    Graph,
+    Node,
+    Query,
+    TransformActivity,
+    TraversalActivity,
+    induce_subgraph,
+    traverse,
+)
+from models import (
+    Approximation,
+    ApproximationActivity,
+    Model,
+    ValidityDomain,
+    assess_approximation,
+)
+from ontology import Property, Term
+
+from .fixture_contract import FixtureCase, FixtureContractError
+
+NOW = datetime(2026, 8, 15, tzinfo=timezone.utc)
+
+
+@dataclass(frozen=True)
+class Evaluation:
+    case_id: str
+    module: str
+    subgroup: str
+    observed: str
+    expected: str
+    correct: bool
+    abstained: bool
+    preservation_failures: tuple[str, ...]
+    false_conflict_risk: bool = False
+
+
+def _map(value: object, owner: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise FixtureContractError(f"{owner} must be an object")
+    return value
+
+
+def _tuple(value: object, owner: str) -> tuple[Any, ...]:
+    if not isinstance(value, tuple):
+        raise FixtureContractError(f"{owner} must be an array")
+    return value
+
+
+def _str(value: object, owner: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise FixtureContractError(f"{owner} must be a non-empty string")
+    return value
+
+
+def _int(value: object, owner: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise FixtureContractError(f"{owner} must be an integer")
+    return value
+
+
+def _version(value: object | None = None) -> Version:
+    text = "1.0.0" if value is None else _str(value, "version")
+    parts = text.split(".")
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        raise FixtureContractError(f"invalid semantic version {text!r}")
+    return Version(int(parts[0]), int(parts[1]), int(parts[2]))
+
+
+def _provenance(value: str) -> ProvenanceRef:
+    return ProvenanceRef(Id(IdKind.PROVENANCE, value))
+
+
+def _property(case_id: str, raw: Mapping[str, Any]) -> Property:
+    axis = _str(raw.get("axis"), "dimension.axis")
+    return Property(
+        id=Id(IdKind.ONTOLOGY_PROPERTY, axis),
+        version=_version(raw.get("property_version")),
+        provenance=_provenance(f"benchmark:{case_id}:vocabulary:{axis}"),
+        timestamp=NOW,
+        label=_str(raw.get("property_label", axis), "dimension.property_label"),
+    )
+
+
+def _context(case_id: str, role: str, raw: object) -> Context:
+    record = _map(raw, f"{role} context")
+    dimensions: list[Dimension] = []
+    for raw_dimension in _tuple(record.get("dimensions"), "context.dimensions"):
+        dimension = _map(raw_dimension, "dimension")
+        axis = _str(dimension.get("axis"), "dimension.axis")
+        definition_text = dimension.get("definition")
+        definition = None
+        if definition_text is not None:
+            definition = Definition(
+                Term(
+                    id=Id(IdKind.ONTOLOGY_TERM, f"definition:{axis}"),
+                    version=_version(dimension.get("property_version")),
+                    provenance=_provenance(f"benchmark:{case_id}:definition:{axis}"),
+                    timestamp=NOW,
+                    label=axis,
+                ),
+                _str(definition_text, "dimension.definition"),
+            )
+        dimensions.append(
+            Dimension(
+                property=_property(case_id, dimension),
+                value=_str(dimension.get("value"), "dimension.value"),
+                definition=definition,
+            )
+        )
+    return Context(
+        id=Id(IdKind.CONTEXT, _str(record.get("id"), "context.id")),
+        version=_version(record.get("version")),
+        provenance=_provenance(f"benchmark:{case_id}:{role}:context"),
+        timestamp=NOW,
+        dimensions=tuple(dimensions),
+    )
+
+
+def _expected(case: FixtureCase, key: str = "outcome") -> str:
+    return _str(case.expected.get(key), f"{case.case_id}.expected.{key}")
+
+
+def evaluate_context(case: FixtureCase) -> Evaluation:
+    if case.operation != "compare":
+        raise FixtureContractError(f"unsupported context operation {case.operation!r}")
+    left = _context(case.case_id, "left", case.inputs.get("left"))
+    right = _context(case.case_id, "right", case.inputs.get("right"))
+    activity = ComparisonActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:context-compare"),
+        version=Version(1),
+        provenance=_provenance(f"benchmark:{case.case_id}:context-activity"),
+        timestamp=NOW,
+        method="ceg.context.exact-equality-v1",
+    )
+    result = compare_contexts(left, right, activity)
+    failures: list[str] = []
+    if (result.left, result.left_version) != (left.id, left.version):
+        failures.append("left_revision")
+    if (result.right, result.right_version) != (right.id, right.version):
+        failures.append("right_revision")
+    if result.activity != activity.id or result.provenance != activity.provenance:
+        failures.append("activity_or_provenance")
+    expected = _expected(case)
+    claim_conflict = case.expected.get("claim_conflict")
+    false_conflict_risk = (
+        claim_conflict is False and result.relation.value == "context_mismatch"
+    )
+    refinement = case.expected.get("refinement")
+    if refinement == "left" and result.refinement != left.id:
+        failures.append("refinement")
+    if refinement == "right" and result.refinement != right.id:
+        failures.append("refinement")
+    return Evaluation(
+        case_id=case.case_id,
+        module=case.module,
+        subgroup=case.subgroup,
+        observed=result.relation.value,
+        expected=expected,
+        correct=result.relation.value == expected,
+        abstained=result.relation.value == "underspecified",
+        preservation_failures=tuple(failures),
+        false_conflict_risk=false_conflict_risk,
+    )
+
+
+def evaluate_models(case: FixtureCase) -> Evaluation:
+    if case.operation != "assess_approximation":
+        raise FixtureContractError(f"unsupported models operation {case.operation!r}")
+    narrow_version = _version(case.inputs.get("narrow_version"))
+    broad_version = _version(case.inputs.get("broad_version"))
+    broad_id = Id(IdKind.MODEL, f"benchmark:{case.case_id}:broad")
+    validity = None
+    if case.inputs.get("validity_context") is not None:
+        validity = ValidityDomain(
+            "fixture validity domain",
+            context=_context(
+                case.case_id,
+                "validity",
+                case.inputs.get("validity_context"),
+            ),
+        )
+    declaration = _str(case.inputs.get("declaration"), "declaration")
+    approximations: tuple[Approximation, ...]
+    if declaration == "none":
+        approximations = ()
+    elif declaration == "exact":
+        approximations = (Approximation(broad_id, broad_version, validity),)
+    elif declaration == "wrong_version":
+        approximations = (
+            Approximation(broad_id, Version(broad_version.major + 1), validity),
+        )
+    elif declaration == "wrong_model":
+        approximations = (
+            Approximation(
+                Id(IdKind.MODEL, f"benchmark:{case.case_id}:other"),
+                broad_version,
+                validity,
+            ),
+        )
+    else:
+        raise FixtureContractError(f"unsupported declaration {declaration!r}")
+    narrow = Model(
+        id=Id(IdKind.MODEL, f"benchmark:{case.case_id}:narrow"),
+        version=narrow_version,
+        provenance=_provenance(f"benchmark:{case.case_id}:narrow-source"),
+        timestamp=NOW,
+        assumptions=(),
+        parameters=(),
+        predictions=(),
+        approximations=approximations,
+    )
+    broad = Model(
+        id=broad_id,
+        version=broad_version,
+        provenance=_provenance(f"benchmark:{case.case_id}:broad-source"),
+        timestamp=NOW,
+        assumptions=(),
+        parameters=(),
+        predictions=(),
+    )
+    activity = ApproximationActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:model-assessment"),
+        version=Version(1),
+        provenance=_provenance(f"benchmark:{case.case_id}:model-activity"),
+        timestamp=NOW,
+        method="ceg.models.declared-approximation-v1",
+    )
+    result = assess_approximation(narrow, broad, activity)
+    failures: list[str] = []
+    if (result.narrow, result.narrow_version) != (narrow.id, narrow.version):
+        failures.append("narrow_revision")
+    if (result.broad, result.broad_version) != (broad.id, broad.version):
+        failures.append("broad_revision")
+    if result.activity != activity.id or result.provenance != activity.provenance:
+        failures.append("activity_or_provenance")
+    if len(result.validity) != _int(
+        case.expected.get("validity_count"), "expected.validity_count"
+    ):
+        failures.append("validity")
+    if result.validity and (
+        validity is None or result.validity[0].context is not validity.context
+    ):
+        failures.append("context")
+    expected = _expected(case)
+    return Evaluation(
+        case_id=case.case_id,
+        module=case.module,
+        subgroup=case.subgroup,
+        observed=result.relation.value,
+        expected=expected,
+        correct=result.relation.value == expected,
+        abstained=result.relation.value == "underspecified",
+        preservation_failures=tuple(failures),
+    )
+
+
+def _evidence_item(
+    case_id: str,
+    item_id: str,
+    source: str,
+    *,
+    direction: EvidenceDirection | None = None,
+    copies: str | None = None,
+) -> Evidence:
+    identifier = Id(IdKind.EVIDENCE, f"benchmark:{case_id}:{item_id}")
+    return Evidence(
+        id=identifier,
+        version=Version(2),
+        provenance=_provenance(f"benchmark:{case_id}:{item_id}:source"),
+        timestamp=NOW,
+        observation=Id(IdKind.OBSERVATION, f"benchmark:{case_id}:obs:{item_id}"),
+        observation_version=Version(1),
+        claim=Id(IdKind.CLAIM, f"benchmark:{case_id}:claim"),
+        link=SourceLink(
+            item=identifier,
+            source=Id(IdKind.SOURCE, f"benchmark:{case_id}:source:{source}"),
+            copies=(
+                Id(IdKind.EVIDENCE, f"benchmark:{case_id}:{copies}")
+                if copies is not None
+                else None
+            ),
+            copies_version=Version(2) if copies is not None else None,
+        ),
+        direction=direction,
+        label=item_id,
+    )
+
+
+def evaluate_evidence(case: FixtureCase) -> Evaluation:
+    activity = EvidenceActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:evidence-assessment"),
+        version=Version(1),
+        provenance=_provenance(f"benchmark:{case.case_id}:evidence-activity"),
+        timestamp=NOW,
+        method=f"ceg.evidence.{case.operation}-v1",
+    )
+    failures: list[str] = []
+    if case.operation == "bearing":
+        raw_direction = case.inputs.get("direction")
+        direction = (
+            EvidenceDirection(_str(raw_direction, "direction"))
+            if raw_direction is not None
+            else None
+        )
+        item = _evidence_item(
+            case.case_id,
+            "item",
+            "source",
+            direction=direction,
+        )
+        bearing_result = assess_evidence(item, activity)
+        observed = bearing_result.bearing.value
+        abstained = observed == "unknown"
+        if (bearing_result.evidence, bearing_result.evidence_version) != (
+            item.id,
+            item.version,
+        ):
+            failures.append("evidence_revision")
+        if bearing_result.claim != item.claim:
+            failures.append("claim")
+        result_activity = bearing_result.activity
+        result_provenance = bearing_result.provenance
+    elif case.operation == "dependence":
+        items: list[Evidence] = []
+        for raw_item in _tuple(case.inputs.get("items"), "items"):
+            item_record = _map(raw_item, "evidence item")
+            items.append(
+                _evidence_item(
+                    case.case_id,
+                    _str(item_record.get("id"), "item.id"),
+                    _str(item_record.get("source"), "item.source"),
+                    copies=(
+                        _str(item_record.get("copies"), "item.copies")
+                        if item_record.get("copies") is not None
+                        else None
+                    ),
+                )
+            )
+        dependence_result = assess_dependence(tuple(items), activity)
+        observed = dependence_result.relation.value
+        abstained = observed == "underspecified"
+        expected_revisions = tuple((item.id, item.version) for item in items)
+        if (
+            tuple(
+                zip(
+                    dependence_result.items,
+                    dependence_result.item_versions,
+                    strict=True,
+                )
+            )
+            != expected_revisions
+        ):
+            failures.append("evidence_revisions")
+        if len(dependence_result.dependent) != _int(
+            case.expected.get("dependent_count"), "expected.dependent_count"
+        ):
+            failures.append("dependent_count")
+        result_activity = dependence_result.activity
+        result_provenance = dependence_result.provenance
+    else:
+        raise FixtureContractError(f"unsupported evidence operation {case.operation!r}")
+    if result_activity != activity.id or result_provenance != activity.provenance:
+        failures.append("activity_or_provenance")
+    expected = _expected(case)
+    return Evaluation(
+        case_id=case.case_id,
+        module=case.module,
+        subgroup=case.subgroup,
+        observed=observed,
+        expected=expected,
+        correct=observed == expected,
+        abstained=abstained,
+        preservation_failures=tuple(failures),
+    )
+
+
+def _graph(case: FixtureCase) -> tuple[Graph, Mapping[str, Id], Mapping[str, Id]]:
+    node_names = tuple(
+        _str(item, "node") for item in _tuple(case.inputs.get("nodes"), "nodes")
+    )
+    node_ids = {
+        name: Id(IdKind.NODE, f"benchmark:{case.case_id}:node:{name}")
+        for name in node_names
+    }
+    nodes = tuple(
+        Node(
+            id=node_ids[name],
+            version=Version(2),
+            provenance=_provenance(f"benchmark:{case.case_id}:node-source:{name}"),
+            timestamp=NOW,
+            label=name,
+        )
+        for name in node_names
+    )
+    relation = Term(
+        id=Id(IdKind.ONTOLOGY_TERM, "benchmark:connects"),
+        version=Version(1),
+        provenance=_provenance("benchmark:graph:vocabulary"),
+        timestamp=NOW,
+        label="connects",
+    )
+    edge_ids: dict[str, Id] = {}
+    edges: list[Edge] = []
+    for raw_edge in _tuple(case.inputs.get("edges"), "edges"):
+        parts = _tuple(raw_edge, "edge")
+        if len(parts) != 3:
+            raise FixtureContractError("edge must contain id, source, target")
+        name, source, target = (_str(part, "edge part") for part in parts)
+        edge_ids[name] = Id(IdKind.EDGE, f"benchmark:{case.case_id}:edge:{name}")
+        edges.append(
+            Edge(
+                id=edge_ids[name],
+                version=Version(2),
+                provenance=_provenance(f"benchmark:{case.case_id}:edge-source:{name}"),
+                timestamp=NOW,
+                source=node_ids[source],
+                target=node_ids[target],
+                relation=relation,
+            )
+        )
+    return (
+        Graph(
+            id=Id(IdKind.GRAPH, f"benchmark:{case.case_id}:graph"),
+            version=Version(3),
+            provenance=_provenance(f"benchmark:{case.case_id}:graph-source"),
+            timestamp=NOW,
+            nodes=nodes,
+            edges=tuple(edges),
+        ),
+        node_ids,
+        edge_ids,
+    )
+
+
+def evaluate_graph(case: FixtureCase) -> Evaluation:
+    graph, node_ids, edge_ids = _graph(case)
+    failures: list[str] = []
+    if case.operation == "traverse":
+        query = Query(
+            id=Id(IdKind.QUERY, f"benchmark:{case.case_id}:query"),
+            version=Version(4),
+            provenance=_provenance(f"benchmark:{case.case_id}:query-source"),
+            timestamp=NOW,
+            start=node_ids[_str(case.inputs.get("start"), "start")],
+            max_depth=_int(case.inputs.get("max_depth"), "max_depth"),
+        )
+        traversal_activity = TraversalActivity(
+            id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:traversal"),
+            version=Version(5),
+            provenance=_provenance(f"benchmark:{case.case_id}:traversal-activity"),
+            timestamp=NOW,
+            method="ceg.graph.simple-path-v1",
+        )
+        traversal_result = traverse(graph, query, traversal_activity)
+        observed = f"paths:{len(traversal_result.paths)}"
+        if (traversal_result.graph, traversal_result.graph_version) != (
+            graph.id,
+            graph.version,
+        ):
+            failures.append("graph_revision")
+        if (traversal_result.query, traversal_result.query_version) != (
+            query.id,
+            query.version,
+        ):
+            failures.append("query_revision")
+        terminal_order = case.expected.get("terminal_order")
+        if terminal_order is not None:
+            expected_terminals = tuple(
+                node_ids[_str(item, "terminal")]
+                for item in _tuple(terminal_order, "terminal_order")
+            )
+            actual_terminals = tuple(
+                path.nodes[-1] for path in traversal_result.paths[1:]
+            )
+            if actual_terminals != expected_terminals:
+                failures.append("path_order")
+        if any(
+            len(set(path.nodes)) != len(path.nodes) for path in traversal_result.paths
+        ):
+            failures.append("simple_paths")
+        result_activity = traversal_result.activity
+        result_provenance = traversal_result.provenance
+        activity_id = traversal_activity.id
+        activity_provenance = traversal_activity.provenance
+    elif case.operation == "induce_subgraph":
+        selection = tuple(
+            node_ids[_str(item, "selection")]
+            for item in _tuple(case.inputs.get("selection"), "selection")
+        )
+        transform_activity = TransformActivity(
+            id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:projection"),
+            version=Version(5),
+            provenance=_provenance(f"benchmark:{case.case_id}:projection-activity"),
+            timestamp=NOW,
+            method="ceg.graph.induced-subgraph-v1",
+        )
+        projection_result = induce_subgraph(graph, selection, transform_activity)
+        observed = (
+            f"projection:{len(projection_result.subgraph.nodes)}:"
+            f"{len(projection_result.subgraph.edges)}"
+        )
+        if (projection_result.graph, projection_result.graph_version) != (
+            graph.id,
+            graph.version,
+        ):
+            failures.append("graph_revision")
+        expected_order = tuple(
+            node_ids[_str(item, "node_order")]
+            for item in _tuple(case.expected.get("node_order"), "node_order")
+        )
+        if projection_result.subgraph.nodes != expected_order:
+            failures.append("node_order")
+        expected_edges = {
+            edge_id
+            for edge_id in edge_ids.values()
+            if any(
+                edge.id == edge_id
+                and edge.source in selection
+                and edge.target in selection
+                for edge in graph.edges
+            )
+        }
+        if set(projection_result.subgraph.edges) != expected_edges:
+            failures.append("edge_identity")
+        result_activity = projection_result.activity
+        result_provenance = projection_result.provenance
+        activity_id = transform_activity.id
+        activity_provenance = transform_activity.provenance
+    else:
+        raise FixtureContractError(f"unsupported graph operation {case.operation!r}")
+    if result_activity != activity_id or result_provenance != activity_provenance:
+        failures.append("activity_or_provenance")
+    expected = _expected(case)
+    return Evaluation(
+        case_id=case.case_id,
+        module=case.module,
+        subgroup=case.subgroup,
+        observed=observed,
+        expected=expected,
+        correct=observed == expected,
+        abstained=False,
+        preservation_failures=tuple(failures),
+    )
+
+
+EVALUATORS: Mapping[str, Callable[[FixtureCase], Evaluation]] = {
+    "context": evaluate_context,
+    "evidence": evaluate_evidence,
+    "graph": evaluate_graph,
+    "models": evaluate_models,
+}
+
+
+def evaluate(case: FixtureCase) -> Evaluation:
+    """Evaluate one case through its module's public contract."""
+
+    try:
+        evaluator = EVALUATORS[case.module]
+    except KeyError as exc:
+        raise FixtureContractError(f"unsupported module {case.module!r}") from exc
+    return evaluator(case)

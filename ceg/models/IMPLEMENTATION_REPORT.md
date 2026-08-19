@@ -2,11 +2,11 @@
 
 ## Status
 
-**PARTIAL.** The current implementation milestone is complete: public records,
+**COMPLETE for the bounded declarative baseline.** Public records,
 the declared-approximation baseline, the model-store port/reference contract,
 tests, typing, lint, format, ADR, and upstream integration verification are in
-place. The module is not declared fully complete because the benchmark gate in
-`ceg/models/AGENTS.md` is NOT IMPLEMENTED.
+place. ADR 0017 adds a checksum-pinned shared fixture contract, five golden
+cases, reproducible metrics, and a benchmark report.
 
 ## Implemented
 
@@ -143,21 +143,16 @@ git diff --check
   note that untyped test-function bodies are not checked by default).
 - Models Ruff lint: **All checks passed**.
 - Models Ruff format check: **17 files already formatted**.
-- Repository verification runner: **PASS** — core 68 tests, ontology 74,
-  provenance 48, context 64, evidence 75, models 48, and completed-module
-  eight-module integration 5; all associated type/lint/format gates passed
-  (**544 tests total**).
+- Repository verification runner: **PASS** — all nine module suites and the
+  six-test integration contract pass; all associated type/lint/format gates
+  passed (**605 tests total**).
 - `git diff --check`: **PASS**, no whitespace errors.
 
 ## Known Limitations
 
-- **Benchmark gate NOT IMPLEMENTED:** no dataset/version/license, baseline,
-  metrics, confidence intervals, calibration, resource-cost, subgroup/error
-  analysis, or reproducible-seed report exists. The current algorithm is a
-  deterministic declaration mirror, not a learned approximation classifier.
-- `docs/EXAMPLES.md` is a declarative table rather than a loadable golden
-  fixture. Its scale/approximation semantics are covered by generalized inline
-  tests, not a fixture-loader contract.
+- The CC0 v1 fixture corpus verifies five structural declaration cases; it is
+  not evidence of empirical scientific adequacy or a learned approximation
+  classifier. See `BENCHMARK_REPORT.md`.
 - Text fields are non-empty and length/cardinality bounded but do not yet reject
   Unicode control/format characters consistently with core IDs.
 - Caller-supplied timestamps may be naive even though generated defaults are
@@ -167,9 +162,6 @@ git diff --check
 
 ## Deferred Work
 
-- Milestone 5 benchmark protocol and evidence: dataset/version/license,
-  baseline, metrics/confidence intervals, calibration where meaningful,
-  resource cost, subgroup/error analysis, and seeds.
 - Any empirical or predictive inference that decides whether one model is an
   adequate approximation. That belongs in benchmarked downstream reasoning or
   validation, not this declarative baseline.
@@ -204,12 +196,11 @@ git diff --check
 | Requirement | Status | Evidence |
 |---|---|---|
 | Owned behavior works through public contracts | PASS | `models/__init__.py`; 48 module tests exercise every exported owned type and assessment/store operation |
-| Tests and benchmark gates pass | PARTIAL | Tests/type/lint/format and 544 completed-module/integration tests pass; benchmark gate is NOT IMPLEMENTED |
+| Tests and benchmark gates pass | PASS | Module/repository gates plus `ceg-models-approximation` v1.0.0: 5/5 cases, subgroup/error/abstention analysis, runtime CI and resource cost |
 | Provenance and failures are visible | PASS | `ModelObject`, distinct `ApproximationActivity`, `ApproximationResult`, explicit `Uncertainty`, typed core errors; failure/abstention tests pass |
-| Docs/ADR are current | PASS | ADR 0011 records value preservation, version-pinned declaration, abstention, and store semantics |
+| Docs/ADR are current | PASS | ADR 0011 records model semantics; ADR 0017 records the shared fixture contract |
 | No forbidden dependency or cross-module redesign | PASS | Dependency scan permits only core/ontology/context/stdlib; upstream interfaces unchanged; repository runner passes |
 
-Overall Definition of Done: **PARTIAL** solely because the required benchmark
-gate is not implemented. The module's implementation milestones make benchmark
-work a distinct later stage; this report does not present the unbenchmarked
-declarative baseline as empirical inference.
+Overall Definition of Done: **PASS** for the bounded declarative baseline. The
+report and benchmark explicitly do not present declaration conformance as
+empirical scientific validity.
