@@ -5,7 +5,7 @@
 **READY for the bounded local durable baseline.** The technology-neutral port,
 in-memory reference, transactional SQLite adapter, reversible migration and
 codec contracts, authorization boundary, benchmark, eight-module durable
-manifest round-trip, and nine-module repository integration are implemented.
+manifest round-trip, and ten-module repository integration are implemented.
 
 ## Implemented
 
@@ -55,7 +55,7 @@ manifest round-trip, and nine-module repository integration are implemented.
 - `docs/adr/0015-sqlite-durable-storage-and-migrations.md` and
   `BENCHMARK_REPORT.md` — durable decision and measured workload.
 - `scripts/verify_core_ontology.sh` and the completed-module integration test —
-  storage gate and nine-module integration coverage.
+  storage gate and ten-module integration coverage.
 
 ## Public Interfaces
 
@@ -141,8 +141,8 @@ git diff --check
 - storage pytest: **51 passed**;
 - storage mypy: **Success, no issues**;
 - storage Ruff lint/format: **passed**;
-- nine-module integration: **6 passed**;
-- full nine-module repository runner: **605 passed**; all mypy and Ruff gates
+- ten-module integration: **7 passed**;
+- full ten-module repository runner: **697 passed**; all mypy and Ruff gates
   passed; `git diff --check` passed.
 
 ## Known Limitations
@@ -191,7 +191,7 @@ integration path only adapts complete domain values into storage records.
 |---|---|---|
 | Owned behavior through public contracts | PASS | Reference and durable adapters; 51 tests |
 | Typed interfaces and failures | PASS | mypy clean; typed core failures and absent-query abstention |
-| Provenance/identity/version preservation | PASS | record invariants, durable manifest round-trip, and nine-module repository integration |
+| Provenance/identity/version preservation | PASS | record invariants, durable manifest round-trip, and ten-module repository integration |
 | Append/version and reproducible indexes | PASS | replay/tamper/stale/history and digest regression tests |
 | Security/adversarial coverage | PASS | immutable payload, metadata tamper, digest forgery, capacity tests |
 | Dependency and scope discipline | PASS | dependency scan; core + stdlib only; no concrete backend |

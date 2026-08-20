@@ -75,6 +75,15 @@ from reasoning import (
     compose,
     record_method_result,
 )
+from retrieval import (
+    Query as RetrievalQuery,
+)
+from retrieval import (
+    RetrievalActivity,
+)
+from retrieval import (
+    retrieve as retrieve_candidates,
+)
 from storage import (
     BlobRef,
     Event,
@@ -942,3 +951,68 @@ def test_reasoning_losslessly_composes_upstream_revisions_and_persists_result():
     )
     assert repository.record(composite.id, composite.version) is stored
     assert stored.payload is composite
+
+
+def test_retrieval_preserves_graph_entity_revisions_and_audit_envelope():
+    claim = Id(IdKind.CLAIM, "retrieval-claim")
+    claim_version = Version(4)
+    node = Node(
+        id=Id(IdKind.NODE, "retrieval-node"),
+        version=Version(5),
+        provenance=provenance_ref("retrieval-node-source"),
+        timestamp=NOW,
+        label="contextual lion evidence",
+        entity=claim,
+        entity_version=claim_version,
+    )
+    graph = Graph(
+        id=Id(IdKind.GRAPH, "retrieval-graph"),
+        version=Version(6),
+        provenance=provenance_ref("retrieval-graph-source"),
+        timestamp=NOW,
+        nodes=(node,),
+    )
+    query = RetrievalQuery(
+        id=Id(IdKind.QUERY, "retrieval-query"),
+        version=Version(7),
+        provenance=provenance_ref("retrieval-query-source"),
+        timestamp=NOW,
+        terms=("lion",),
+        max_candidates=10,
+    )
+    activity = RetrievalActivity(
+        id=Id(IdKind.ACTIVITY, "retrieval-run"),
+        version=Version(8),
+        provenance=provenance_ref("retrieval-activity"),
+        timestamp=NOW,
+        method="ceg.retrieval.lexical-recall-v1",
+    )
+
+    ranking = retrieve_candidates(graph, query, activity)
+
+    assert (ranking.graph, ranking.graph_version) == (graph.id, graph.version)
+    assert (ranking.query, ranking.query_version) == (query.id, query.version)
+    assert (ranking.index.graph, ranking.index.graph_version) == (
+        graph.id,
+        graph.version,
+    )
+    assert ranking.provenance == activity.provenance
+    assert ranking.version == activity.version
+    assert len(ranking.candidates) == 1
+    candidate = ranking.candidates[0]
+    assert (candidate.node, candidate.node_version) == (node.id, node.version)
+    assert candidate.provenance == ranking.provenance
+    assert (node.entity, node.entity_version) == (claim, claim_version)
+
+    repository = InMemoryRepositoryAdapter()
+    stored = repository.append_record(
+        Record(
+            id=ranking.id,
+            version=ranking.version,
+            provenance=ranking.provenance,
+            timestamp=ranking.timestamp,
+            payload=ranking,
+        )
+    )
+    assert repository.record(ranking.id, ranking.version) is stored
+    assert stored.payload is ranking

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from context import ComparisonActivity, Context, Definition, Dimension, compare_contexts
-from core import Id, IdKind, ProvenanceRef, Version
+from core import Id, IdKind, ProvenanceRef, ResourceLimitError, Version
 from evidence import (
     Evidence,
     EvidenceActivity,
@@ -35,6 +35,15 @@ from models import (
     assess_approximation,
 )
 from ontology import Property, Term
+from retrieval import (
+    Query as RetrievalQuery,
+)
+from retrieval import (
+    RetrievalActivity,
+)
+from retrieval import (
+    retrieve as retrieve_candidates,
+)
 
 from .fixture_contract import FixtureCase, FixtureContractError
 
@@ -52,6 +61,9 @@ class Evaluation:
     abstained: bool
     preservation_failures: tuple[str, ...]
     false_conflict_risk: bool = False
+    recall_at_k: float | None = None
+    relevant_count: int = 0
+    retrieved_count: int = 0
 
 
 def _map(value: object, owner: str) -> Mapping[str, Any]:
@@ -76,6 +88,17 @@ def _int(value: object, owner: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise FixtureContractError(f"{owner} must be an integer")
     return value
+
+
+def _float_or_none(value: object, owner: str) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise FixtureContractError(f"{owner} must be a number or null")
+    result = float(value)
+    if not 0.0 <= result <= 1.0:
+        raise FixtureContractError(f"{owner} must be within [0, 1]")
+    return result
 
 
 def _version(value: object | None = None) -> Version:
@@ -563,11 +586,212 @@ def evaluate_graph(case: FixtureCase) -> Evaluation:
     )
 
 
+def _retrieval_graph(
+    case: FixtureCase,
+) -> tuple[Graph, Mapping[str, Node], Mapping[Id, str]]:
+    raw_nodes = _tuple(case.inputs.get("nodes"), "nodes")
+    nodes_by_name: dict[str, Node] = {}
+    names_by_id: dict[Id, str] = {}
+    for raw_node in raw_nodes:
+        record = _map(raw_node, "retrieval node")
+        name = _str(record.get("id"), "node.id")
+        node = Node(
+            id=Id(IdKind.NODE, f"benchmark:{case.case_id}:node:{name}"),
+            version=_version(record.get("node_version")),
+            provenance=_provenance(f"benchmark:{case.case_id}:node-source:{name}"),
+            timestamp=NOW,
+            label=_str(record.get("label"), "node.label"),
+            entity=Id(
+                IdKind.CLAIM,
+                _str(record.get("entity"), "node.entity"),
+            ),
+            entity_version=_version(record.get("entity_version")),
+        )
+        if name in nodes_by_name:
+            raise FixtureContractError("retrieval node names must be unique")
+        nodes_by_name[name] = node
+        names_by_id[node.id] = name
+    relation = Term(
+        id=Id(IdKind.ONTOLOGY_TERM, "benchmark:retrieval:connected"),
+        version=Version(1),
+        provenance=_provenance("benchmark:retrieval:vocabulary"),
+        timestamp=NOW,
+        label="connected",
+    )
+    edges: list[Edge] = []
+    for raw_edge in _tuple(case.inputs.get("edges"), "edges"):
+        parts = _tuple(raw_edge, "edge")
+        if len(parts) != 3:
+            raise FixtureContractError("edge must contain id, source, target")
+        name, source, target = (_str(part, "edge part") for part in parts)
+        try:
+            source_node = nodes_by_name[source]
+            target_node = nodes_by_name[target]
+        except KeyError as exc:
+            raise FixtureContractError("retrieval edge names an absent node") from exc
+        edges.append(
+            Edge(
+                id=Id(IdKind.EDGE, f"benchmark:{case.case_id}:edge:{name}"),
+                version=Version(2),
+                provenance=_provenance(f"benchmark:{case.case_id}:edge-source:{name}"),
+                timestamp=NOW,
+                source=source_node.id,
+                target=target_node.id,
+                relation=relation,
+            )
+        )
+    return (
+        Graph(
+            id=Id(IdKind.GRAPH, f"benchmark:{case.case_id}:graph"),
+            version=_version(case.inputs.get("graph_version")),
+            provenance=_provenance(f"benchmark:{case.case_id}:graph-source"),
+            timestamp=NOW,
+            nodes=tuple(nodes_by_name.values()),
+            edges=tuple(edges),
+        ),
+        nodes_by_name,
+        names_by_id,
+    )
+
+
+def evaluate_retrieval(case: FixtureCase) -> Evaluation:
+    if case.operation != "retrieve":
+        raise FixtureContractError(
+            f"unsupported retrieval operation {case.operation!r}"
+        )
+    graph, nodes_by_name, names_by_id = _retrieval_graph(case)
+    query = RetrievalQuery(
+        id=Id(IdKind.QUERY, f"benchmark:{case.case_id}:query"),
+        version=_version(case.inputs.get("query_version")),
+        provenance=_provenance(f"benchmark:{case.case_id}:query-source"),
+        timestamp=NOW,
+        terms=tuple(
+            _str(term, "query term")
+            for term in _tuple(case.inputs.get("terms"), "terms")
+        ),
+        max_candidates=_int(case.inputs.get("max_candidates"), "max_candidates"),
+    )
+    activity = RetrievalActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:retrieval"),
+        version=Version(8),
+        provenance=_provenance(f"benchmark:{case.case_id}:retrieval-activity"),
+        timestamp=NOW,
+        method="ceg.retrieval.lexical-recall-v1",
+    )
+    expected = _expected(case)
+    try:
+        ranking = retrieve_candidates(graph, query, activity)
+    except ResourceLimitError:
+        return Evaluation(
+            case_id=case.case_id,
+            module=case.module,
+            subgroup=case.subgroup,
+            observed="resource_limit",
+            expected=expected,
+            correct=expected == "resource_limit",
+            abstained=False,
+            preservation_failures=(),
+        )
+
+    replay = retrieve_candidates(graph, query, activity)
+    failures: list[str] = []
+    if (ranking.graph, ranking.graph_version) != (graph.id, graph.version):
+        failures.append("graph_revision")
+    if (ranking.query, ranking.query_version) != (query.id, query.version):
+        failures.append("query_revision")
+    if (ranking.index.graph, ranking.index.graph_version) != (
+        graph.id,
+        graph.version,
+    ):
+        failures.append("index_revision")
+    if ranking.activity != activity.id or ranking.provenance != activity.provenance:
+        failures.append("activity_or_provenance")
+    if ranking != replay:
+        failures.append("deterministic_replay")
+    for candidate in ranking.candidates:
+        node = graph.node_by_id(candidate.node)
+        if node is None or candidate.node_version != node.version:
+            failures.append("node_revision")
+            continue
+        original = nodes_by_name[names_by_id[node.id]]
+        if (node.entity, node.entity_version) != (
+            original.entity,
+            original.entity_version,
+        ):
+            failures.append("entity_revision")
+        if (
+            candidate.version != ranking.version
+            or candidate.provenance != ranking.provenance
+        ):
+            failures.append("candidate_envelope")
+
+    relevant = tuple(
+        _str(name, "expected relevant")
+        for name in _tuple(case.expected.get("relevant"), "expected.relevant")
+    )
+    expected_retrieved = tuple(
+        _str(name, "expected retrieved")
+        for name in _tuple(case.expected.get("retrieved"), "expected.retrieved")
+    )
+    retrieved = tuple(names_by_id[candidate.node] for candidate in ranking.candidates)
+    relevant_set = set(relevant)
+    recall = (
+        len(relevant_set.intersection(retrieved)) / len(relevant_set)
+        if relevant_set
+        else None
+    )
+    expected_recall = _float_or_none(
+        case.expected.get("recall_at_k"), "expected.recall_at_k"
+    )
+    expected_scores = tuple(
+        float(score) for score in _tuple(case.expected.get("scores"), "expected.scores")
+    )
+    if not ranking.candidates and not relevant:
+        observed = "empty"
+    elif recall is None:
+        observed = "unjudged"
+    else:
+        observed = f"recall:{recall:.6f}"
+    metric_matches = (
+        recall is None
+        and expected_recall is None
+        or recall is not None
+        and expected_recall is not None
+        and abs(recall - expected_recall) < 1e-12
+    )
+    scores_match = len(expected_scores) == len(ranking.candidates) and all(
+        abs(candidate.score - expected_score) < 1e-12
+        for candidate, expected_score in zip(
+            ranking.candidates, expected_scores, strict=True
+        )
+    )
+    correct = (
+        observed == expected
+        and retrieved == expected_retrieved
+        and metric_matches
+        and scores_match
+    )
+    return Evaluation(
+        case_id=case.case_id,
+        module=case.module,
+        subgroup=case.subgroup,
+        observed=observed,
+        expected=expected,
+        correct=correct,
+        abstained=not ranking.candidates,
+        preservation_failures=tuple(dict.fromkeys(failures)),
+        recall_at_k=recall,
+        relevant_count=len(relevant),
+        retrieved_count=len(retrieved),
+    )
+
+
 EVALUATORS: Mapping[str, Callable[[FixtureCase], Evaluation]] = {
     "context": evaluate_context,
     "evidence": evaluate_evidence,
     "graph": evaluate_graph,
     "models": evaluate_models,
+    "retrieval": evaluate_retrieval,
 }
 
 

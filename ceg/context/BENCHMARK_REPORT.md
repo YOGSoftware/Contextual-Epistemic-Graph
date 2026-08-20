@@ -42,6 +42,6 @@ that the false-conflict misuse is measurable.
 Run from the repository root:
 
 ```text
-PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph \
+PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/retrieval \
   ceg/context/.venv/bin/python benchmarks/benchmark_completed_modules.py
 ```

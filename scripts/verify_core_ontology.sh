@@ -51,6 +51,13 @@ MYPYPATH=../core:../ontology ../context/.venv/bin/python -m mypy \
 ../context/.venv/bin/python -m ruff check --no-cache graph tests
 ../context/.venv/bin/python -m ruff format --check --no-cache graph tests
 
+cd "$repository_dir/ceg/retrieval"
+../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../graph ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-retrieval-mypy retrieval tests
+../context/.venv/bin/python -m ruff check --no-cache retrieval tests
+../context/.venv/bin/python -m ruff format --check --no-cache retrieval tests
+
 cd "$repository_dir/ceg/storage"
 ../context/.venv/bin/python -m pytest -p no:cacheprovider
 MYPYPATH=../core ../context/.venv/bin/python -m mypy \
@@ -72,10 +79,10 @@ MYPYPATH=../core:../ontology:../graph:../context:../evidence:../models:../proven
   reasoning symbolic probabilistic argumentation tests conftest.py benchmarks
 
 cd "$repository_dir"
-PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation \
+PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation:ceg/retrieval \
   ceg/context/.venv/bin/python -m pytest -p no:cacheprovider \
   tests/integration tests/benchmarks
-MYPYPATH=.:ceg/core:ceg/ontology:ceg/context:ceg/evidence:ceg/models:ceg/graph \
+MYPYPATH=.:ceg/core:ceg/ontology:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/retrieval \
   ceg/context/.venv/bin/python -m mypy \
   --cache-dir=/tmp/ceg-benchmarks-mypy benchmarks tests/benchmarks
 ceg/context/.venv/bin/python -m ruff check --no-cache \

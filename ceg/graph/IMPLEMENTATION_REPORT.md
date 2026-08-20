@@ -148,7 +148,7 @@ version, provenance, timestamp, and optional uncertainty.
 - Consumes `core` and `ontology` as documented by `docs/MODULE_MAP.md`. No
   forbidden downstream, economics, governance, storage, API, research, notebook,
   or simulation imports — enforced by `test_dependencies.py`.
-- Results are consumed by reasoning and will be consumed by retrieval; the core
+- Results are consumed by reasoning and retrieval; the core
   IdKind extension is the only cross-module contract change and is recorded in
   ADR 0013.
 - Verification reuses the `context` module venv (which has pytest/mypy/ruff and
@@ -189,7 +189,7 @@ MYPYPATH=../core:../ontology ../context/.venv/bin/python -m mypy \
 ```
 
 The repository runner `scripts/verify_core_ontology.sh` executes these graph
-gates plus every other completed module and the nine-module integration contract.
+gates plus every other completed module and the ten-module integration contract.
 
 ## Verification Results
 
@@ -199,8 +199,9 @@ gates plus every other completed module and the nine-module integration contract
 - `ruff check`: **All checks passed** (C408 dict-literal rewrites applied).
 - `ruff format --check`: **23 files already formatted**.
 - Cross-module integration: **PASS** — `sh scripts/verify_core_ontology.sh` is
-  green end-to-end, including graph/storage/reasoning gates and the nine-module
-  integration and benchmark contract (13 tests; **605 total tests**).
+  green end-to-end, including graph/storage/reasoning/retrieval gates and the
+  ten-module integration and benchmark contract (16 root tests; **697 total
+  tests**).
 
 ## Known Limitations
 
@@ -219,8 +220,8 @@ gates plus every other completed module and the nine-module integration contract
 
 ## Deferred Work
 
-- Cross-module integration with reasoning is implemented; retrieval integration
-  remains deferred until that module exists.
+- Cross-module integration with reasoning and retrieval is implemented;
+  retrieval preserves exact graph/node/entity revisions and activity provenance.
 - Aggregation / ranking / canonical-form (RDF vs property-graph) decisions
   pending benchmark (KNOWLEDGE_GRAPH.md open decisions).
 - Control-character rejection for external text; naive-timestamp rejection.
@@ -233,9 +234,9 @@ gates plus every other completed module and the nine-module integration contract
   per graph AGENTS.md ("Contract changes require an impact note before code
   changes"). Core tests remain green; the graph core-integration test covers the
   new kinds.
-- No change to downstream consumers (reasoning, retrieval are not yet
-  implemented); the traversal/transformation baselines are documented CEG
-  decisions recorded in ADR 0013.
+- No change to downstream consumer interfaces; the traversal/transformation
+  baselines are documented CEG decisions recorded in ADR 0013, and retrieval
+  consumes the existing public graph contract.
 
 ## Security Notes
 

@@ -57,8 +57,8 @@ MYPYPATH=../core:../ontology:../graph:../context:../evidence:../models:../proven
 Reasoning suite: **41 passed**. Mypy and Ruff lint/format: **passed**.
 Synthetic benchmark: 1.0 expected-case accuracy; coordination median 11.558 ms
 per 500 cases (95% bootstrap CI 11.521–11.781 ms).
-The repository nine-module gate passes **605 tests**, including a six-test
-integration suite and seven shared benchmark-contract tests. The integration
+The repository ten-module gate passes **697 tests**, including a seven-test
+integration suite and nine shared benchmark-contract tests. The integration
 contract composes all three reasoning methods over complete upstream records
 and persists the lossless composite through storage.
 

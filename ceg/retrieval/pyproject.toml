@@ -1,0 +1,12 @@
+[project]
+name = "ceg-retrieval"
+version = "0.1.0"
+description = "CEG retrieval module: typed lexical candidate recall, ranking, and index versioning"
+requires-python = ">=3.10"
+# Retrieval consumes the canonical core, ontology, and graph contracts.
+dependencies = ["ceg-core", "ceg-ontology", "ceg-graph"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core", "../ontology", "../graph"]
+testpaths = ["tests"]
+addopts = "-q"

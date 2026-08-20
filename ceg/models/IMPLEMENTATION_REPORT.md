@@ -143,9 +143,9 @@ git diff --check
   note that untyped test-function bodies are not checked by default).
 - Models Ruff lint: **All checks passed**.
 - Models Ruff format check: **17 files already formatted**.
-- Repository verification runner: **PASS** — all nine module suites and the
-  six-test integration contract pass; all associated type/lint/format gates
-  passed (**605 tests total**).
+- Repository verification runner: **PASS** — all ten module suites and the
+  seven-test integration contract pass; all associated type/lint/format gates
+  passed (**697 tests total**).
 - `git diff --check`: **PASS**, no whitespace errors.
 
 ## Known Limitations

@@ -27,4 +27,4 @@ large-graph workload evidence. Path-explosion resource limits remain covered by
 unit/adversarial tests rather than deliberately exhausting the benchmark
 process. Runtime receives a bootstrap interval; no population-level semantic
 claim is made. Use the command in the context benchmark report to reproduce all
-four results.
+five shared-contract results.

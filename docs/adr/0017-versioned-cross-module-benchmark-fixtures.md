@@ -3,7 +3,8 @@
 ## Status
 
 Accepted on 2026-08-15 for the context, models, evidence, and graph bounded
-baseline benchmarks.
+baseline benchmarks. Extended on 2026-08-20 to retrieval Recall@k without a
+schema or production-contract change.
 
 ## Context
 
@@ -21,7 +22,8 @@ that relation into claim contradiction.
 ## Decision
 
 External tooling under `benchmarks/` owns `ceg.benchmark.fixture.v1`, a
-versioned JSON case envelope shared by context, models, evidence, and graph.
+versioned JSON case envelope shared by context, models, evidence, graph, and
+retrieval.
 Each corpus declares dataset ID/version/license/task, split method, annotation
 provenance, module/operation/subgroup, structured input, expected outcome,
 preservation requirements, and tags. A manifest pins each immutable corpus by
@@ -34,6 +36,14 @@ Golden tests require exact outcome conformance and zero boundary-preservation
 failures. The benchmark publishes accuracy, abstention, subgroup accuracy,
 failure analysis, resource cost, throughput, fixed seeds, and a bootstrap
 interval for median latency.
+
+Retrieval cases additionally carry curated relevance judgments, expected
+candidate order/scores, and Recall@k. Quality reporting separates fixture
+contract conformance from actual mean/perfect recall and false-negative empty
+results. A resource-limit fixture must remain a typed software failure rather
+than being counted as epistemic abstention. Retrieval match scores are lexical
+overlap, so probability calibration is not applicable and no score is treated
+as truth or confidence.
 
 Context scoring separates:
 

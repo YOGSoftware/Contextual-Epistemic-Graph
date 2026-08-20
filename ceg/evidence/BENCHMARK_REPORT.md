@@ -28,4 +28,4 @@ The corpus verifies declared bearing and explicit dependence, not evidence
 truth, source quality, or learned weighting. It is curated rather than sampled;
 runtime has a bootstrap interval, while structural accuracy is reported as
 exhaustive conformance. Use the command in the context benchmark report to
-reproduce all four results.
+reproduce all five results.

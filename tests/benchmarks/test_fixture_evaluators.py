@@ -18,7 +18,7 @@ def evaluations():
 
 def test_every_golden_case_matches_public_contract_and_preserves_boundaries():
     results = evaluations()
-    assert len(results) == 31
+    assert len(results) == 40
     assert all(result.correct for result in results)
     assert all(not result.preservation_failures for result in results)
 
@@ -39,3 +39,30 @@ def test_each_reused_module_contract_covers_abstention_or_structural_edge_cases(
     assert any(item.module == "models" and item.abstained for item in results)
     assert any(item.module == "evidence" and item.abstained for item in results)
     assert any(item.module == "graph" and item.subgroup == "cyclic" for item in results)
+    assert any(item.module == "retrieval" and item.abstained for item in results)
+    assert any(
+        item.module == "retrieval" and item.subgroup == "resource-limit"
+        for item in results
+    )
+
+
+def test_retrieval_recall_at_k_exposes_known_lexical_failures():
+    results = {
+        item.case_id: item for item in evaluations() if item.module == "retrieval"
+    }
+    assert results["exact-token-recall"].recall_at_k == 1.0
+    assert results["morphology-false-negative"].recall_at_k == 0.5
+    assert results["semantic-paraphrase-false-negative"].recall_at_k == 0.0
+    assert results["semantic-paraphrase-false-negative"].abstained
+    assert results["candidate-cap-truncation"].recall_at_k == 2 / 3
+    assert results["valid-empty-result"].recall_at_k is None
+    assert results["valid-empty-result"].abstained
+
+
+def test_retrieval_resource_failure_is_not_an_epistemic_abstention():
+    result = next(
+        item for item in evaluations() if item.case_id == "derived-index-resource-limit"
+    )
+    assert result.observed == "resource_limit"
+    assert result.correct
+    assert not result.abstained

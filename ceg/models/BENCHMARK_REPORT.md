@@ -27,4 +27,4 @@ This measures declaration conformance, not empirical scientific adequacy. The
 curated corpus is not a population sample, so the runtime median—not semantic
 accuracy—receives a bootstrap confidence interval. No probability, model
 status, or consensus is treated as truth. Use the command in the context
-benchmark report to reproduce all four shared-contract results.
+benchmark report to reproduce all five shared-contract results.

@@ -63,6 +63,11 @@ class IdKind(Enum):
     # events and reproducible snapshots owned by the technology-neutral port.
     EVENT = "event"
     SNAPSHOT = "snapshot"
+    # retrieval module domain objects (ceg/retrieval/AGENTS.md): lexical,
+    # semantic, graph, citation, and hybrid candidate retrieval.
+    CANDIDATE = "candidate"
+    RANKING = "ranking"
+    INDEX_VERSION = "index_version"
 
 
 @dataclass(frozen=True)

@@ -4,6 +4,7 @@
     {"id": "ceg-context-comparison", "module": "context", "version": "1.0.0", "file": "context_comparison_v1.json", "sha256": "f4d8dec56d21b78e6cb1662e597944965bbe8e7fbc2654b689d9d3142819d405"},
     {"id": "ceg-models-approximation", "module": "models", "version": "1.0.0", "file": "models_approximation_v1.json", "sha256": "47f780750ea98b92b34aa36198d9a78aa8fffe913084efdd0380a7ab97825300"},
     {"id": "ceg-evidence-assessment", "module": "evidence", "version": "1.0.0", "file": "evidence_assessment_v1.json", "sha256": "72fcfc9d98364ac91c552fe45d0a7c6dc894edc5a36def6d9aeb08477501c719"},
-    {"id": "ceg-graph-operations", "module": "graph", "version": "1.0.0", "file": "graph_operations_v1.json", "sha256": "57b53ee5279fb781316da2049a2f203ebff268e80d4ff20b3cb723c2ac037d5e"}
+    {"id": "ceg-graph-operations", "module": "graph", "version": "1.0.0", "file": "graph_operations_v1.json", "sha256": "57b53ee5279fb781316da2049a2f203ebff268e80d4ff20b3cb723c2ac037d5e"},
+    {"id": "ceg-retrieval-recall", "module": "retrieval", "version": "1.0.0", "file": "retrieval_recall_v1.json", "sha256": "c4ef61eae3ec0880d4c8f2d772981616ac605c09529286b05f95020cecb01e3b"}
   ]
 }

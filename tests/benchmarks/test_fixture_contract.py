@@ -18,10 +18,13 @@ def test_manifest_loads_checksum_pinned_versioned_corpora():
         "models",
         "evidence",
         "graph",
+        "retrieval",
     )
     assert all(corpus.schema_version == FIXTURE_SCHEMA_VERSION for corpus in corpora)
     assert all(corpus.metadata.version == "1.0.0" for corpus in corpora)
     assert all(corpus.metadata.license == "CC0-1.0" for corpus in corpora)
+    assert all(corpus.metadata.annotation_provenance for corpus in corpora)
+    assert all(corpus.metadata.split_name == "benchmark" for corpus in corpora)
     assert all(len(corpus.sha256) == 64 for corpus in corpora)
 
 

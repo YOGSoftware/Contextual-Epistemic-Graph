@@ -1,4 +1,4 @@
-"""Reproducible benchmark over the shared context/models/evidence/graph corpus."""
+"""Reproducible benchmark over shared completed-module fixture corpora."""
 
 from __future__ import annotations
 
@@ -72,6 +72,16 @@ def _quality(evaluations: tuple[Evaluation, ...]) -> dict[str, object]:
     false_conflicts = tuple(
         evaluation for evaluation in non_conflicting if evaluation.false_conflict_risk
     )
+    retrieval_judgments = tuple(
+        evaluation
+        for evaluation in evaluations
+        if evaluation.module == "retrieval" and evaluation.recall_at_k is not None
+    )
+    retrieval_false_negative_empties = tuple(
+        evaluation
+        for evaluation in retrieval_judgments
+        if evaluation.relevant_count > 0 and evaluation.retrieved_count == 0
+    )
     return {
         "case_count": len(evaluations),
         "accuracy": sum(item.correct for item in evaluations) / len(evaluations),
@@ -96,6 +106,31 @@ def _quality(evaluations: tuple[Evaluation, ...]) -> dict[str, object]:
                 ),
             }
             if non_conflicting
+            else None
+        ),
+        "retrieval_quality": (
+            {
+                "judged_query_count": len(retrieval_judgments),
+                "mean_recall_at_k": sum(
+                    evaluation.recall_at_k or 0.0 for evaluation in retrieval_judgments
+                )
+                / len(retrieval_judgments),
+                "perfect_recall_rate": sum(
+                    evaluation.recall_at_k == 1.0 for evaluation in retrieval_judgments
+                )
+                / len(retrieval_judgments),
+                "false_negative_empty_rate": len(retrieval_false_negative_empties)
+                / len(retrieval_judgments),
+                "false_negative_empty_case_ids": [
+                    evaluation.case_id
+                    for evaluation in retrieval_false_negative_empties
+                ],
+                "interpretation": (
+                    "Recall quality over curated relevance judgments; match score "
+                    "is not probability or truth"
+                ),
+            }
+            if retrieval_judgments
             else None
         ),
         "failures": [
@@ -152,6 +187,7 @@ def main() -> None:
             "Curated structural fixtures are conformance evidence, not population estimates.",
             "No learned model or train/test fitting is used.",
             "False-conflict risk measures a prohibited naive downstream interpretation, not a ContextRelation contract error.",
+            "Retrieval relevance judgments are curated structural cases, not a representative query population.",
         ],
     }
     print(json.dumps(report, indent=2, sort_keys=True))
