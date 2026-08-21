@@ -15,8 +15,8 @@ Cross-module contract changes begin with a conflict note and impact review. New 
 ## Implemented module verification
 
 Run the current `core`, `ontology`, `provenance`, `context`, `evidence`,
-`models`, `graph`, `storage`, `reasoning`, and `retrieval` unit, cross-module
-integration,
+`models`, `graph`, `storage`, `reasoning`, `retrieval`, and `novelty` unit,
+cross-module integration,
 type, lint, and format gates from the repository root with:
 
 ```text
@@ -24,8 +24,9 @@ sh scripts/verify_core_ontology.sh
 ```
 
 The runner uses each module's existing local virtual environment (`models`,
-`graph`, `storage`, `reasoning`, and `retrieval` reuse the compatible `context`
-environment), runs the ten-module integration contract plus checksum/schema/golden benchmark
+`graph`, `storage`, `reasoning`, `retrieval`, and `novelty` reuse the compatible
+`context` environment), runs the eleven-module integration contract plus
+checksum/schema/golden benchmark
 smoke tests, and writes mypy caches under `/tmp`; it does not install
 dependencies, execute the full repeated benchmark, or invoke unfinished
 modules. The full shared fixture benchmark command and recorded environment are
@@ -33,3 +34,6 @@ documented in `ceg/context/BENCHMARK_REPORT.md`.
 Retrieval's versioned Recall@k corpus and measured limitations are documented in
 `ceg/retrieval/BENCHMARK_REPORT.md`; contract conformance must be reported
 separately from retrieval recall quality.
+Novelty's abstaining exact/context baseline, selective accuracy, coverage, and
+semantic limitations are documented in `ceg/novelty/BENCHMARK_REPORT.md`;
+epistemic abstention is reported separately from typed software failure.

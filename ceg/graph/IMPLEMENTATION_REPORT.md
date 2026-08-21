@@ -189,7 +189,7 @@ MYPYPATH=../core:../ontology ../context/.venv/bin/python -m mypy \
 ```
 
 The repository runner `scripts/verify_core_ontology.sh` executes these graph
-gates plus every other completed module and the ten-module integration contract.
+gates plus every other completed module and the eleven-module integration contract.
 
 ## Verification Results
 
@@ -200,7 +200,7 @@ gates plus every other completed module and the ten-module integration contract.
 - `ruff format --check`: **23 files already formatted**.
 - Cross-module integration: **PASS** — `sh scripts/verify_core_ontology.sh` is
   green end-to-end, including graph/storage/reasoning/retrieval gates and the
-  ten-module integration and benchmark contract (16 root tests; **697 total
+  eleven-module integration and benchmark contract (19 root tests; **769 total
   tests**).
 
 ## Known Limitations

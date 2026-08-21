@@ -18,13 +18,14 @@ deferred; this module is not presented as a complete SHACL engine.
 - `Constraint`: canonical property ID plus cardinality/datatype constraints.
 - `PropertyValues`: bounded tuple of values keyed by a canonical `core.Id`.
 - `ValidationSubject`: identified/versioned data with source provenance,
-  explicit `context: Id | None`, and canonical property values.
+  an exact optional `(context, context_version)` reference, and canonical
+  property values.
 - `ValidationActivity`: identified validation execution with method,
   method/schema version, distinct provenance, and timestamp.
 - `ConstraintViolation` and `ViolationCode`: structured violation output;
   messages are presentation detail rather than machine identifiers.
-- `ValidationResult`: preserves shape, subject, subject version, context,
-  shape version, activity, method, activity version/provenance/time,
+- `ValidationResult`: preserves shape, subject, subject version, exact context
+  revision, shape version, activity, method, activity version/provenance/time,
   uncertainty, outcome, and structured violations.
 - `validate_shape(shape, subject, activity)`: deterministic PASS/FAIL/UNKNOWN
   validation over immutable inputs.
@@ -45,8 +46,8 @@ All public names are exported from `ontology.__init__`.
 - Validation activity provenance must differ from shape and subject provenance. Ontology
   consumes `ProvenanceRef` but does not mint lineage or import the future
   provenance module.
-- Context is preserved as an opaque core ID; interpretation remains owned by
-  the downstream context module.
+- Context is preserved as an opaque core ID plus exact `Version`;
+  interpretation remains owned by the downstream context module.
 - Missing constraints yield `UNKNOWN`; constraint violations yield `FAIL`;
   neither is converted into an exception or universal truth score.
 - Vocabulary/shape text, uncertainty, constraints, properties, per-property
@@ -71,11 +72,19 @@ From the repository root:
 sh scripts/verify_core_ontology.sh
 ```
 
-The runner executes all ten completed module suites' pytest, mypy, Ruff check, and
+The runner executes all eleven completed module suites' pytest, mypy, Ruff check, and
 Ruff format gates. The ontology suite covers vocabulary invariants, abstention, quarantine,
 malformed/adversarial input, canonical-ID collision resistance, context and
 audit-envelope preservation, distinct-subject/activity identity, structured
 violations, resource bounds, dependency direction, and `core` integration.
+The current ontology suite has **76 passing tests**.
+
+## Migration note
+
+The 2026-08-20 audit hardening makes an existing pre-release context reference
+exact: callers that set `ValidationSubject.context` must also set
+`context_version`; unscoped subjects set both to `None`. Validation results
+preserve the same pair. ADR 0006 and root integration tests record the impact.
 
 ## Known limitations and deferred work
 
@@ -88,7 +97,7 @@ violations, resource bounds, dependency direction, and `core` integration.
 - Activity IDs and provenance references are supplied by callers. A future
   provenance adapter may implement a minting port without changing ontology's
   dependency direction.
-- The opaque context reference does not validate context compatibility.
+- The opaque exact context reference does not validate context compatibility.
 - No ontology benchmark dataset or golden fixture set is published yet.
 
 ## Definition-of-done assessment

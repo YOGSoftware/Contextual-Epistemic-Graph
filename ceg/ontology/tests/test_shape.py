@@ -33,6 +33,7 @@ NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 HAS_AGE = property_id("has_age")
 HAS_NAME = property_id("has_name")
 CONTEXT = Id(IdKind.CONTEXT, "adult-us-2026")
+CONTEXT_VERSION = Version(4)
 
 
 def make_shape(constraints=(), label="person", **kw):
@@ -55,6 +56,7 @@ def make_subject(subject_id="subject-1", properties=(), context=CONTEXT, **kw):
         "provenance": prov(f"{subject_id}-prov"),
         "timestamp": NOW,
         "context": context,
+        "context_version": CONTEXT_VERSION if context is not None else None,
         "properties": properties,
     }
     base.update(kw)
@@ -126,6 +128,7 @@ class TestValidationInputs:
         assert subject.id == ent("subject-1")
         assert subject.version == Version(3, 2)
         assert subject.context == CONTEXT
+        assert subject.context_version == CONTEXT_VERSION
         assert subject.provenance == prov("subject-1-prov")
         assert subject.values_for(HAS_AGE) == (25,)
 
@@ -169,12 +172,27 @@ class TestValidateShape:
         assert result.subject == subject.id
         assert result.subject_version == subject.version
         assert result.context == subject.context
+        assert result.context_version == subject.context_version
         assert result.activity == activity.id
         assert result.method == activity.method
         assert result.version == activity.version
         assert result.provenance == activity.provenance
         assert result.timestamp == activity.timestamp
         assert result.provenance != shape.provenance
+
+    def test_context_identity_and_version_must_be_paired(self):
+        with pytest.raises(MalformedInputError, match="context_version"):
+            make_subject(context=CONTEXT, context_version=None)
+        with pytest.raises(MalformedInputError, match="requires a context"):
+            make_subject(context=None, context_version=Version(1))
+
+    def test_result_cannot_drift_from_subject_context_revision(self):
+        result = validate(
+            make_shape((Constraint(property=HAS_AGE, min_count=1),)),
+            (PropertyValues(HAS_AGE, (25,)),),
+        )
+        with pytest.raises(MalformedInputError, match="context_version"):
+            replace(result, context_version=None)
 
     def test_structured_min_count_violation(self):
         shape = make_shape((Constraint(property=HAS_AGE, min_count=1),))

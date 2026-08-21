@@ -1,0 +1,13 @@
+[project]
+name = "ceg-novelty"
+version = "0.1.0"
+description = "CEG novelty module: typed candidate novelty classification with abstention"
+requires-python = ">=3.10"
+# This bounded exact baseline currently executes over canonical core/context
+# values. Reasoning/retrieval adapters remain explicit ADR 0019 follow-ups.
+dependencies = ["ceg-core", "ceg-context"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../core", "../ontology", "../context"]
+testpaths = ["tests"]
+addopts = "-q"

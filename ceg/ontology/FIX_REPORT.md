@@ -2,10 +2,11 @@
 
 ## Resolution status
 
-**RESOLVED on 2026-08-14.** The contract described below is implemented and
-covered by unit, adversarial, resource-limit, and `core` integration tests. The
-breaking migration and downstream impact are recorded in
-`docs/adr/0006-ontology-validation-boundary.md`.
+**RESOLVED on 2026-08-14 and hardened on 2026-08-20.** The contract described
+below is implemented and covered by unit, adversarial, resource-limit, and
+`core` integration tests. The audit hardening pairs every optional context ID
+with its exact `Version`. The breaking migration and downstream impact are
+recorded in `docs/adr/0006-ontology-validation-boundary.md`.
 
 ## Problem
 
@@ -32,7 +33,7 @@ property lookup.
 Design a focused, versioned validation-input contract that:
 
 - identifies the validation subject with a canonical `core.Id` and version;
-- preserves or explicitly references applicable context;
+- preserves or explicitly references the exact applicable context revision;
 - keys properties by canonical ontology/core identity rather than raw `.value`;
 - records the validation method/schema version;
 - supplies a provenance reference and timestamp for the validation activity,
@@ -64,7 +65,7 @@ Document the cross-module decision and impact before changing the public API.
 - Revalidating the same immutable subject under the defined idempotency rule
   must behave deterministically.
 - Property IDs with equal `.value` and different kinds must not collide.
-- Subject ID/version, context, method version, provenance, and timestamp must
+- Subject ID/version, context ID/version, method version, provenance, and timestamp must
   survive into the result.
 - Shape provenance and validation-activity provenance must remain distinct.
 - Structured violations must identify the exact property and constraint.

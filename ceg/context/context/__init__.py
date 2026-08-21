@@ -1,7 +1,8 @@
 """CEG context module.
 
-Owns structured applicability conditions and context comparison. Consumes only
-core (stable identifiers, versions, provenance refs, typed failures); its
+Owns structured applicability conditions and context comparison. Consumes
+core (stable identifiers, versions, provenance refs, typed failures) and
+ontology (canonical properties and terms); its
 auditable, versioned results are consumed by reasoning, novelty, and validation.
 See ceg/context/AGENTS.md and docs/MODULE_MAP.md.
 

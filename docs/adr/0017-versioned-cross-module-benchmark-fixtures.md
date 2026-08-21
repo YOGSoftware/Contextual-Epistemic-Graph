@@ -4,7 +4,8 @@
 
 Accepted on 2026-08-15 for the context, models, evidence, and graph bounded
 baseline benchmarks. Extended on 2026-08-20 to retrieval Recall@k without a
-schema or production-contract change.
+schema or production-contract change, and again to novelty selective
+classification metrics without either kind of change.
 
 ## Context
 
@@ -22,8 +23,8 @@ that relation into claim contradiction.
 ## Decision
 
 External tooling under `benchmarks/` owns `ceg.benchmark.fixture.v1`, a
-versioned JSON case envelope shared by context, models, evidence, graph, and
-retrieval.
+versioned JSON case envelope shared by context, models, evidence, graph,
+retrieval, and novelty.
 Each corpus declares dataset ID/version/license/task, split method, annotation
 provenance, module/operation/subgroup, structured input, expected outcome,
 preservation requirements, and tags. A manifest pins each immutable corpus by
@@ -44,6 +45,12 @@ results. A resource-limit fixture must remain a typed software failure rather
 than being counted as epistemic abstention. Retrieval match scores are lexical
 overlap, so probability calibration is not applicable and no score is treated
 as truth or confidence.
+
+Novelty cases additionally carry curated reference classes distinct from the
+frozen baseline outcome. Quality reporting separates contract conformance from
+coverage, abstention, selective accuracy on resolved cases, and false
+`NOVEL_CLAIM` emissions. Typed resource failure is not abstention. Because the
+baseline has no probability/confidence output, calibration is not applicable.
 
 Context scoring separates:
 

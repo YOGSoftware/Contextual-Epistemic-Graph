@@ -78,11 +78,18 @@ MYPYPATH=../core:../ontology:../graph:../context:../evidence:../models:../proven
 ../context/.venv/bin/python -m ruff format --check --no-cache \
   reasoning symbolic probabilistic argumentation tests conftest.py benchmarks
 
+cd "$repository_dir/ceg/novelty"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../context ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-novelty-mypy novelty tests
+../context/.venv/bin/python -m ruff check --no-cache novelty tests
+../context/.venv/bin/python -m ruff format --check --no-cache novelty tests
+
 cd "$repository_dir"
-PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation:ceg/retrieval \
+PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation:ceg/retrieval:ceg/novelty \
   ceg/context/.venv/bin/python -m pytest -p no:cacheprovider \
   tests/integration tests/benchmarks
-MYPYPATH=.:ceg/core:ceg/ontology:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/retrieval \
+MYPYPATH=.:ceg/core:ceg/ontology:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/retrieval:ceg/novelty \
   ceg/context/.venv/bin/python -m mypy \
   --cache-dir=/tmp/ceg-benchmarks-mypy benchmarks tests/benchmarks
 ceg/context/.venv/bin/python -m ruff check --no-cache \

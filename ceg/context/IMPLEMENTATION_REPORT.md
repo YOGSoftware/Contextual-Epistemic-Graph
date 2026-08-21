@@ -143,7 +143,7 @@ MYPYPATH=../core .venv/bin/python -m mypy --cache-dir=/tmp/ceg-context-mypy cont
 ```
 
 The repository runner `scripts/verify_core_ontology.sh` now executes these
-context gates plus every other completed module and the ten-module integration
+context gates plus every other completed module and the eleven-module integration
 contract.
 
 ## Verification Results

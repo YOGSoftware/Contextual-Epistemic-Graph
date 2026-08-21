@@ -19,13 +19,15 @@ CEG ontology validation uses three distinct immutable inputs:
 
 - `Shape`: the versioned constraint definition and its source provenance;
 - `ValidationSubject`: identified/versioned data, source provenance, explicit
-  context reference (or explicit `None`), and canonical `Id`-keyed properties;
+  exact context ID/version reference (or explicit `None` for both), and
+  canonical `Id`-keyed properties;
 - `ValidationActivity`: an identified method execution with method version,
   activity provenance, and timestamp.
 
 `ValidationResult` preserves all three identities, the shape and subject
-versions, context, and the activity audit envelope. Result identity binds the
-activity identity/version and shape/subject identities/versions. Activity
+versions, exact context revision, and the activity audit envelope. Result
+identity binds the activity identity/version and shape/subject
+identities/versions. Activity
 provenance must differ from both shape and subject provenance. Violations are
 `ConstraintViolation` records with canonical
 property identity, constraint index, and `ViolationCode`; human-readable
@@ -55,8 +57,13 @@ the identity-loss defect. Future graph/evidence/storage/API adapters must build
 activity ID/provenance reference before validation. Consumers must inspect
 violation codes and property IDs rather than parse violation messages.
 
-No existing implemented downstream module is changed; `core -> ontology`
-remains the only production dependency.
+The 2026-08-20 integration audit further requires `context_version` whenever
+`context` is present; both must be `None` when validation is unscoped. Callers
+using the pre-release ID-only context field must supply the exact context
+revision. `ValidationResult` carries the same pair.
+
+The root integration fixture is migrated; `core -> ontology` remains the only
+production dependency.
 
 ## Alternatives
 
@@ -71,7 +78,8 @@ remains the only production dependency.
 
 Validation calls are more explicit, but results are auditable and safe to pass
 to downstream modules. Callers own activity identity/idempotency policy. The
-current context link is opaque; interpretation remains owned by `context`.
+current context link is opaque but version-pinned; interpretation remains owned
+by `context`.
 
 ## Research basis
 

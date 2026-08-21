@@ -82,6 +82,19 @@ def _quality(evaluations: tuple[Evaluation, ...]) -> dict[str, object]:
         for evaluation in retrieval_judgments
         if evaluation.relevant_count > 0 and evaluation.retrieved_count == 0
     )
+    novelty_cases = tuple(
+        evaluation
+        for evaluation in evaluations
+        if evaluation.module == "novelty" and evaluation.resolved is not None
+    )
+    novelty_resolved = tuple(
+        evaluation for evaluation in novelty_cases if evaluation.resolved
+    )
+    novelty_judged_resolved = tuple(
+        evaluation
+        for evaluation in novelty_resolved
+        if evaluation.reference_correct is not None
+    )
     return {
         "case_count": len(evaluations),
         "accuracy": sum(item.correct for item in evaluations) / len(evaluations),
@@ -131,6 +144,34 @@ def _quality(evaluations: tuple[Evaluation, ...]) -> dict[str, object]:
                 ),
             }
             if retrieval_judgments
+            else None
+        ),
+        "novelty_quality": (
+            {
+                "semantic_case_count": len(novelty_cases),
+                "coverage": len(novelty_resolved) / len(novelty_cases),
+                "abstention_rate": sum(item.abstained for item in novelty_cases)
+                / len(novelty_cases),
+                "selective_accuracy": (
+                    sum(
+                        item.reference_correct is True
+                        for item in novelty_judged_resolved
+                    )
+                    / len(novelty_judged_resolved)
+                    if novelty_judged_resolved
+                    else None
+                ),
+                "false_novel_claim_count": sum(
+                    item.observed == "novel_claim"
+                    and item.reference_label != "novel_claim"
+                    for item in novelty_cases
+                ),
+                "interpretation": (
+                    "Coverage and accuracy are separate: unsupported semantic "
+                    "relations abstain instead of turning text inequality into novelty"
+                ),
+            }
+            if novelty_cases
             else None
         ),
         "failures": [
@@ -188,6 +229,7 @@ def main() -> None:
             "No learned model or train/test fitting is used.",
             "False-conflict risk measures a prohibited naive downstream interpretation, not a ContextRelation contract error.",
             "Retrieval relevance judgments are curated structural cases, not a representative query population.",
+            "Novelty labels are curated examples; selective accuracy excludes abstentions and is not a population estimate.",
         ],
     }
     print(json.dumps(report, indent=2, sort_keys=True))

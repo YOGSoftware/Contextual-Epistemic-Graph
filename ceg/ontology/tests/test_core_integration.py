@@ -37,6 +37,7 @@ def test_ontology_preserves_canonical_core_values_across_validation():
         version=Version(7),
         provenance=ProvenanceRef(Id(IdKind.PROVENANCE, "data-source")),
         context=Id(IdKind.CONTEXT, "adult-us-2026"),
+        context_version=Version(3),
         properties=(PropertyValues(Id(IdKind.ONTOLOGY_PROPERTY, "age"), (42,)),),
     )
     activity = ValidationActivity(
@@ -53,6 +54,7 @@ def test_ontology_preserves_canonical_core_values_across_validation():
     assert result.subject is subject.id
     assert result.subject_version is subject.version
     assert result.context is subject.context
+    assert result.context_version is subject.context_version
     assert result.version is activity.version
     assert result.provenance is activity.provenance
     assert result.timestamp is timestamp

@@ -34,6 +34,8 @@ from models import (
     ValidityDomain,
     assess_approximation,
 )
+from novelty import Candidate as NoveltyCandidate
+from novelty import NoveltyActivity, assess_novelty
 from ontology import Property, Term
 from retrieval import (
     Query as RetrievalQuery,
@@ -64,6 +66,9 @@ class Evaluation:
     recall_at_k: float | None = None
     relevant_count: int = 0
     retrieved_count: int = 0
+    reference_label: str | None = None
+    reference_correct: bool | None = None
+    resolved: bool | None = None
 
 
 def _map(value: object, owner: str) -> Mapping[str, Any]:
@@ -786,11 +791,118 @@ def evaluate_retrieval(case: FixtureCase) -> Evaluation:
     )
 
 
+def _novelty_candidate(case: FixtureCase, role: str, raw: object) -> NoveltyCandidate:
+    record = _map(raw, f"{role} novelty candidate")
+    return NoveltyCandidate(
+        id=Id(IdKind.CLAIM, _str(record.get("id"), f"{role}.id")),
+        version=_version(record.get("schema_version")),
+        provenance=_provenance(f"benchmark:{case.case_id}:{role}:candidate"),
+        timestamp=NOW,
+        claim_version=_version(record.get("claim_version")),
+        proposition=_str(record.get("proposition"), f"{role}.proposition"),
+        context=_context(case.case_id, f"{role}", record.get("context")),
+    )
+
+
+def evaluate_novelty(case: FixtureCase) -> Evaluation:
+    if case.operation != "assess_novelty":
+        raise FixtureContractError(f"unsupported novelty operation {case.operation!r}")
+    candidate = _novelty_candidate(case, "candidate", case.inputs.get("candidate"))
+    raw_priors = _tuple(case.inputs.get("priors"), "novelty.priors")
+    priors = tuple(
+        _novelty_candidate(case, f"prior-{index}", raw)
+        for index, raw in enumerate(raw_priors)
+    )
+    prior_count = _int(case.inputs.get("prior_count", len(priors)), "prior_count")
+    if prior_count < len(priors) or (prior_count and not priors):
+        raise FixtureContractError(
+            "prior_count cannot be represented by fixture priors"
+        )
+    if prior_count > len(priors):
+        priors = priors + (priors[-1],) * (prior_count - len(priors))
+    activity = NoveltyActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:novelty"),
+        version=_version(case.inputs.get("method_version")),
+        provenance=_provenance(f"benchmark:{case.case_id}:novelty-activity"),
+        timestamp=NOW,
+        method="ceg.novelty.exact-context-v1",
+        context_provenance=_provenance(
+            f"benchmark:{case.case_id}:novelty-context-activity"
+        ),
+    )
+    expected = _expected(case)
+    try:
+        assessment = assess_novelty(candidate, priors, activity)
+    except ResourceLimitError:
+        observed = "resource_limit"
+        return Evaluation(
+            case_id=case.case_id,
+            module=case.module,
+            subgroup=case.subgroup,
+            observed=observed,
+            expected=expected,
+            correct=observed == expected,
+            abstained=False,
+            preservation_failures=(),
+        )
+
+    replay = assess_novelty(candidate, priors, activity)
+    failures: list[str] = []
+    if replay != assessment:
+        failures.append("determinism")
+    if (assessment.candidate, assessment.candidate_version) != (
+        candidate.id,
+        candidate.claim_version,
+    ):
+        failures.append("candidate_revision")
+    if tuple(zip(assessment.priors, assessment.prior_versions, strict=True)) != tuple(
+        (prior.id, prior.claim_version) for prior in priors
+    ):
+        failures.append("prior_revisions")
+    if (
+        assessment.activity != activity.id
+        or assessment.provenance != activity.provenance
+        or assessment.version != activity.version
+    ):
+        failures.append("activity_or_provenance")
+    for comparison, prior in zip(assessment.comparisons, priors, strict=True):
+        if (
+            comparison.candidate_context != candidate.context.id
+            or comparison.candidate_context_version != candidate.context.version
+            or comparison.prior_context != prior.context.id
+            or comparison.prior_context_version != prior.context.version
+        ):
+            failures.append("context_revisions")
+        if (
+            comparison.context_comparison.provenance != activity.context_provenance
+            or comparison.context_comparison.activity == assessment.activity
+        ):
+            failures.append("context_activity_provenance")
+    observed = assessment.classification.value
+    reference = case.expected.get("reference_class")
+    if reference is not None and not isinstance(reference, str):
+        raise FixtureContractError("expected.reference_class must be a string or null")
+    return Evaluation(
+        case_id=case.case_id,
+        module=case.module,
+        subgroup=case.subgroup,
+        observed=observed,
+        expected=expected,
+        correct=observed == expected,
+        abstained=observed == "abstain",
+        preservation_failures=tuple(dict.fromkeys(failures)),
+        reference_label=reference,
+        reference_correct=(observed == reference if reference is not None else None),
+        resolved=observed != "abstain",
+    )
+
+
 EVALUATORS: Mapping[str, Callable[[FixtureCase], Evaluation]] = {
     "context": evaluate_context,
     "evidence": evaluate_evidence,
     "graph": evaluate_graph,
     "models": evaluate_models,
+    "novelty": evaluate_novelty,
     "retrieval": evaluate_retrieval,
 }
 

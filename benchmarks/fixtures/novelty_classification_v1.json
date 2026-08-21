@@ -1,0 +1,156 @@
+{
+  "schema_version": "ceg.benchmark.fixture.v1",
+  "dataset": {
+    "id": "ceg-novelty-classification",
+    "version": "1.0.0",
+    "module": "novelty",
+    "task": "abstaining exact/context novelty classification",
+    "license": "CC0-1.0",
+    "split": {
+      "name": "benchmark",
+      "method": "curated structural cases; no train/test fitting"
+    },
+    "annotation_provenance": [
+      "docs/EXAMPLES.md",
+      "docs/CONTEXTUAL_EPISTEMIC_GRAPH.md",
+      "docs/OPEN_PROBLEMS.md",
+      "docs/adr/0019-novelty-classification-baseline.md"
+    ]
+  },
+  "cases": [
+    {
+      "id": "exact-duplicate",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "identity",
+      "input": {
+        "candidate": {"id": "candidate-exact", "claim_version": "2.0.0", "proposition": "lion inhabits Africa", "context": {"id": "candidate-exact-scope", "version": "3.0.0", "dimensions": [{"axis": "place", "value": "Africa"}]}},
+        "priors": [{"id": "prior-exact", "claim_version": "4.0.0", "proposition": "lion inhabits Africa", "context": {"id": "prior-exact-scope", "version": "5.0.0", "dimensions": [{"axis": "place", "value": "Africa"}]}}]
+      },
+      "expected": {"outcome": "duplicate", "reference_class": "duplicate"},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "provenance", "activity"],
+      "tags": ["examples", "supported"]
+    },
+    {
+      "id": "normalized-duplicate",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "identity",
+      "input": {
+        "candidate": {"id": "candidate-normalized", "proposition": "  LION   INHABITS Africa ", "context": {"id": "candidate-normalized-scope", "dimensions": [{"axis": "place", "value": "Africa"}]}},
+        "priors": [{"id": "prior-normalized", "proposition": "lion inhabits africa", "context": {"id": "prior-normalized-scope", "dimensions": [{"axis": "place", "value": "Africa"}]}}]
+      },
+      "expected": {"outcome": "duplicate", "reference_class": "duplicate"},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "provenance"],
+      "tags": ["normalization", "supported"]
+    },
+    {
+      "id": "context-refinement",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "refinement",
+      "input": {
+        "candidate": {"id": "candidate-refinement", "proposition": "treatment works", "context": {"id": "candidate-narrow", "dimensions": [{"axis": "treatment", "value": "works"}, {"axis": "population", "value": "adults"}]}},
+        "priors": [{"id": "prior-refinement", "proposition": "treatment works", "context": {"id": "prior-broad", "dimensions": [{"axis": "treatment", "value": "works"}]}}]
+      },
+      "expected": {"outcome": "refinement", "reference_class": "refinement"},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "provenance", "activity"],
+      "tags": ["examples", "supported"]
+    },
+    {
+      "id": "reference-frame-mismatch",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "context",
+      "input": {
+        "candidate": {"id": "candidate-frame", "proposition": "body A orbits body B", "context": {"id": "geocentric", "dimensions": [{"axis": "frame", "value": "geocentric", "definition": "reference frame"}]}},
+        "priors": [{"id": "prior-frame", "proposition": "body A orbits body B", "context": {"id": "heliocentric", "dimensions": [{"axis": "frame", "value": "heliocentric", "definition": "reference frame"}]}}]
+      },
+      "expected": {"outcome": "context_mismatch", "reference_class": "context_mismatch"},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "provenance"],
+      "tags": ["examples", "supported"]
+    },
+    {
+      "id": "empty-prior-set",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "coverage",
+      "input": {
+        "candidate": {"id": "candidate-empty", "proposition": "new candidate", "context": {"id": "candidate-empty-scope", "dimensions": [{"axis": "place", "value": "A"}]}},
+        "priors": []
+      },
+      "expected": {"outcome": "abstain", "reference_class": null},
+      "must_preserve": ["candidate_revision", "uncertainty", "provenance", "activity"],
+      "tags": ["abstention", "empty"]
+    },
+    {
+      "id": "semantic-paraphrase",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "semantic",
+      "input": {
+        "candidate": {"id": "candidate-paraphrase", "proposition": "lion inhabits Africa", "context": {"id": "candidate-paraphrase-scope", "dimensions": [{"axis": "place", "value": "Africa"}]}},
+        "priors": [{"id": "prior-paraphrase", "proposition": "African habitat includes lions", "context": {"id": "prior-paraphrase-scope", "dimensions": [{"axis": "place", "value": "Africa"}]}}]
+      },
+      "expected": {"outcome": "abstain", "reference_class": "paraphrase"},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "uncertainty", "provenance"],
+      "tags": ["examples", "abstention", "open-problem"]
+    },
+    {
+      "id": "new-claim-unproven",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "semantic",
+      "input": {
+        "candidate": {"id": "candidate-new", "proposition": "candidate theorem", "context": {"id": "candidate-new-scope", "dimensions": [{"axis": "logic", "value": "L"}]}},
+        "priors": [{"id": "prior-new", "proposition": "different proposition", "context": {"id": "prior-new-scope", "dimensions": [{"axis": "logic", "value": "L"}]}}]
+      },
+      "expected": {"outcome": "abstain", "reference_class": "novel_claim"},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "uncertainty", "provenance"],
+      "tags": ["examples", "abstention", "open-problem"]
+    },
+    {
+      "id": "underspecified-context",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "context",
+      "input": {
+        "candidate": {"id": "candidate-underspecified", "proposition": "same proposition", "context": {"id": "candidate-underspecified-scope", "dimensions": []}},
+        "priors": [{"id": "prior-underspecified", "proposition": "same proposition", "context": {"id": "prior-underspecified-scope", "dimensions": [{"axis": "place", "value": "A"}]}}]
+      },
+      "expected": {"outcome": "abstain", "reference_class": null},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "uncertainty", "provenance"],
+      "tags": ["abstention", "missing-context"]
+    },
+    {
+      "id": "conflicting-pairwise-signals",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "ambiguity",
+      "input": {
+        "candidate": {"id": "candidate-conflict", "proposition": "scoped claim", "context": {"id": "candidate-conflict-scope", "dimensions": [{"axis": "frame", "value": "A", "definition": "reference frame"}, {"axis": "population", "value": "adults"}]}},
+        "priors": [
+          {"id": "prior-conflict-broad", "proposition": "scoped claim", "context": {"id": "prior-conflict-broad-scope", "dimensions": [{"axis": "frame", "value": "A", "definition": "reference frame"}]}},
+          {"id": "prior-conflict-frame", "proposition": "scoped claim", "context": {"id": "prior-conflict-frame-scope", "dimensions": [{"axis": "frame", "value": "B", "definition": "reference frame"}]}}
+        ]
+      },
+      "expected": {"outcome": "abstain", "reference_class": null},
+      "must_preserve": ["candidate_revision", "prior_revisions", "context_revisions", "uncertainty", "provenance"],
+      "tags": ["abstention", "ambiguity"]
+    },
+    {
+      "id": "prior-resource-limit",
+      "module": "novelty",
+      "operation": "assess_novelty",
+      "subgroup": "resource-limit",
+      "input": {
+        "candidate": {"id": "candidate-resource", "proposition": "candidate", "context": {"id": "candidate-resource-scope", "dimensions": [{"axis": "place", "value": "A"}]}},
+        "priors": [{"id": "prior-resource", "proposition": "prior", "context": {"id": "prior-resource-scope", "dimensions": [{"axis": "place", "value": "A"}]} }],
+        "prior_count": 1001
+      },
+      "expected": {"outcome": "resource_limit", "reference_class": null},
+      "must_preserve": ["typed_failure"],
+      "tags": ["resource-limit", "adversarial"]
+    }
+  ]
+}

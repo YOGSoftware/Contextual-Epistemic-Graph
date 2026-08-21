@@ -145,9 +145,10 @@ version, provenance, timestamp, and optional uncertainty.
   integration test) but the baseline itself does not require it. The core
   IdKind extension is the only cross-module contract change and is recorded in
   ADR 0018.
-- Results are consumed by novelty and AI; neither is implemented yet. The
-  upstream graph-to-retrieval boundary and storage record round trip are covered
-  by the ten-module repository integration suite.
+- Results are consumed by novelty and AI. Novelty is implemented; its lossless
+  ranking-to-prior trace remains documented in `ceg/novelty/FIX_REPORT.md`. AI
+  is unfinished. The upstream graph-to-retrieval boundary and storage record
+  round trip are covered by the eleven-module repository integration suite.
 - Verification reuses the `context` module venv (which has pytest/mypy/ruff and
   resolves `core`/`ontology`/`graph` on `pythonpath`), following the
   `graph`-module precedent in `scripts/verify_core_ontology.sh`.
@@ -205,8 +206,8 @@ retrieval gate.
   recall **4/7**.
 - Fixed-seed performance: median **119.258 ms per 500 cases** (95% bootstrap
   interval 119.045-119.345 ms), 4,192.6 cases/s, 306,659 peak traced bytes.
-- Ten-module repository gate: **697 passed**, including seven integration tests
-  and nine shared benchmark-contract tests.
+- Eleven-module repository gate: **769 passed**, including eight integration
+  tests and eleven shared benchmark-contract tests.
 
 ## Known Limitations
 
@@ -229,7 +230,8 @@ retrieval gate.
 - Representative external relevance judgments and comparative experiments for
   morphology-aware, semantic, graph, citation, or hybrid adapters. The current
   benchmark opens that research question but does not select an implementation.
-- Downstream integration with novelty and AI deferred until those modules exist.
+- Lossless ranking/query/index-to-novelty prior trace and AI integration remain
+  deferred; the novelty follow-up records the required cross-module contract.
 - Control-character rejection for external text; naive-timestamp rejection.
 
 ## Contract Changes
@@ -240,8 +242,9 @@ retrieval gate.
   per retrieval AGENTS.md ("Contract changes require an impact note before code
   changes"). Core tests remain green; the retrieval core-integration test covers
   the new kinds.
-- No change to downstream consumers (novelty, AI are not yet implemented); the
-  lexical recall baseline is a documented CEG decision recorded in ADR 0018.
+- No downstream interface changed during this audit. The lexical recall
+  baseline remains the documented decision in ADR 0018; any additive entity or
+  prior-trace contract requires an ADR and migration evidence.
 
 ## Security Notes
 

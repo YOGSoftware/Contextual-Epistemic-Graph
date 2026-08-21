@@ -18,7 +18,7 @@ def evaluations():
 
 def test_every_golden_case_matches_public_contract_and_preserves_boundaries():
     results = evaluations()
-    assert len(results) == 40
+    assert len(results) == 50
     assert all(result.correct for result in results)
     assert all(not result.preservation_failures for result in results)
 
@@ -62,6 +62,24 @@ def test_retrieval_recall_at_k_exposes_known_lexical_failures():
 def test_retrieval_resource_failure_is_not_an_epistemic_abstention():
     result = next(
         item for item in evaluations() if item.case_id == "derived-index-resource-limit"
+    )
+    assert result.observed == "resource_limit"
+    assert result.correct
+    assert not result.abstained
+
+
+def test_novelty_abstains_on_unsupported_semantics_without_false_novelty():
+    results = {item.case_id: item for item in evaluations() if item.module == "novelty"}
+    assert results["semantic-paraphrase"].observed == "abstain"
+    assert results["new-claim-unproven"].observed == "abstain"
+    assert all(item.observed != "novel_claim" for item in results.values())
+    assert results["exact-duplicate"].reference_correct is True
+    assert results["context-refinement"].reference_correct is True
+
+
+def test_novelty_resource_failure_is_not_epistemic_abstention():
+    result = next(
+        item for item in evaluations() if item.case_id == "prior-resource-limit"
     )
     assert result.observed == "resource_limit"
     assert result.correct

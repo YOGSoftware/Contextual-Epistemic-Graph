@@ -40,6 +40,14 @@ from models import (
     ValidityDomain,
     assess_approximation,
 )
+from novelty import (
+    Candidate as NoveltyCandidate,
+)
+from novelty import (
+    NoveltyActivity,
+    NoveltyClass,
+    assess_novelty,
+)
 from ontology import (
     Constraint,
     Property,
@@ -157,6 +165,7 @@ def test_context_and_resolvable_lineage_survive_validation_boundary():
         provenance=provenance_ref("person-source"),
         timestamp=NOW,
         context=context.id,
+        context_version=context.version,
         properties=(PropertyValues(age.id, (42,)),),
     )
     shape = Shape(
@@ -201,6 +210,7 @@ def test_context_and_resolvable_lineage_survive_validation_boundary():
     assert result.subject == stored_subject.id
     assert result.activity == stored_activity.id
     assert result.context == context.id
+    assert result.context_version == context.version
     assert result.subject_version == subject.version
     assert lineage.latest_anchor(result.provenance.record) is not None
 
@@ -1016,3 +1026,156 @@ def test_retrieval_preserves_graph_entity_revisions_and_audit_envelope():
     )
     assert repository.record(ranking.id, ranking.version) is stored
     assert stored.payload is ranking
+
+
+def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
+    lineage = InMemoryLineageStore()
+    lineage.append_anchor(anchor("root"))
+    for value in (
+        "novelty-assessment-activity",
+        "novelty-context-activity",
+    ):
+        lineage.append_anchor(anchor(value, "root"))
+
+    prior_claim = Id(IdKind.CLAIM, "novelty-prior-claim")
+    prior_version = Version(4)
+    node = Node(
+        id=Id(IdKind.NODE, "novelty-prior-node"),
+        version=Version(5),
+        provenance=provenance_ref("novelty-prior-node-source"),
+        timestamp=NOW,
+        label="lion inhabits Africa",
+        entity=prior_claim,
+        entity_version=prior_version,
+    )
+    graph = Graph(
+        id=Id(IdKind.GRAPH, "novelty-retrieval-graph"),
+        version=Version(6),
+        provenance=provenance_ref("novelty-retrieval-graph-source"),
+        timestamp=NOW,
+        nodes=(node,),
+    )
+    ranking = retrieve_candidates(
+        graph,
+        RetrievalQuery(
+            id=Id(IdKind.QUERY, "novelty-retrieval-query"),
+            version=Version(7),
+            provenance=provenance_ref("novelty-retrieval-query-source"),
+            timestamp=NOW,
+            terms=("lion",),
+            max_candidates=10,
+        ),
+        RetrievalActivity(
+            id=Id(IdKind.ACTIVITY, "novelty-retrieval-run"),
+            version=Version(8),
+            provenance=provenance_ref("novelty-retrieval-activity"),
+            timestamp=NOW,
+            method="ceg.retrieval.lexical-recall-v1",
+        ),
+    )
+    recalled = ranking.candidates[0]
+    assert (recalled.node, recalled.node_version) == (node.id, node.version)
+    assert (node.entity, node.entity_version) == (prior_claim, prior_version)
+
+    place = vocabulary_property("novelty-place")
+    candidate_scope = Context(
+        id=Id(IdKind.CONTEXT, "novelty-candidate-scope"),
+        version=Version(9),
+        provenance=provenance_ref("novelty-candidate-context-source"),
+        timestamp=NOW,
+        dimensions=(Dimension(place, "Africa"),),
+    )
+    prior_scope = Context(
+        id=Id(IdKind.CONTEXT, "novelty-prior-scope"),
+        version=Version(10),
+        provenance=provenance_ref("novelty-prior-context-source"),
+        timestamp=NOW,
+        dimensions=(Dimension(place, "Africa"),),
+    )
+    proposed = NoveltyCandidate(
+        id=Id(IdKind.CLAIM, "novelty-proposed-claim"),
+        version=Version(1),
+        provenance=provenance_ref("novelty-proposed-source"),
+        timestamp=NOW,
+        claim_version=Version(11),
+        proposition="lion inhabits Africa",
+        context=candidate_scope,
+    )
+    prior = NoveltyCandidate(
+        id=prior_claim,
+        version=Version(1),
+        provenance=provenance_ref("novelty-prior-source"),
+        timestamp=NOW,
+        claim_version=prior_version,
+        proposition=node.label,
+        context=prior_scope,
+    )
+    activity = NoveltyActivity(
+        id=Id(IdKind.ACTIVITY, "novelty-assessment-run"),
+        version=Version(12),
+        provenance=provenance_ref("novelty-assessment-activity"),
+        timestamp=NOW,
+        method="ceg.novelty.exact-context-v1",
+        context_provenance=provenance_ref("novelty-context-activity"),
+    )
+
+    assessment = assess_novelty(proposed, (prior,), activity)
+
+    assert assessment.classification is NoveltyClass.DUPLICATE
+    assert (assessment.candidate, assessment.candidate_version) == (
+        proposed.id,
+        proposed.claim_version,
+    )
+    assert tuple(zip(assessment.priors, assessment.prior_versions, strict=True)) == (
+        (prior_claim, prior_version),
+    )
+    comparison = assessment.comparisons[0]
+    outer_activity = lineage.append_activity(
+        Activity(
+            id=assessment.activity,
+            version=assessment.version,
+            provenance=assessment.provenance,
+            timestamp=assessment.timestamp,
+            label=assessment.method,
+        )
+    )
+    inner_activity = lineage.append_activity(
+        Activity(
+            id=comparison.context_comparison.activity,
+            version=comparison.context_comparison.version,
+            provenance=comparison.context_comparison.provenance,
+            timestamp=comparison.context_comparison.timestamp,
+            label=comparison.context_comparison.method,
+        )
+    )
+    assert (comparison.candidate_context, comparison.candidate_context_version) == (
+        candidate_scope.id,
+        candidate_scope.version,
+    )
+    assert (comparison.prior_context, comparison.prior_context_version) == (
+        prior_scope.id,
+        prior_scope.version,
+    )
+    assert comparison.context_comparison.provenance == activity.context_provenance
+    assert comparison.context_comparison.provenance != assessment.provenance
+    assert outer_activity.id != inner_activity.id
+    assert lineage.activity(outer_activity.id, outer_activity.version) is outer_activity
+    assert lineage.activity(inner_activity.id, inner_activity.version) is inner_activity
+    assert lineage.latest_anchor(assessment.provenance.record) is not None
+    assert (
+        lineage.latest_anchor(comparison.context_comparison.provenance.record)
+        is not None
+    )
+
+    repository = InMemoryRepositoryAdapter()
+    stored = repository.append_record(
+        Record(
+            id=assessment.id,
+            version=assessment.version,
+            provenance=assessment.provenance,
+            timestamp=assessment.timestamp,
+            payload=assessment,
+        )
+    )
+    assert repository.record(assessment.id, assessment.version) is stored
+    assert stored.payload is assessment

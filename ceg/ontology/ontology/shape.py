@@ -1,9 +1,9 @@
 """SHACL-flavoured shapes and auditable validation contracts.
 
 Validation is deterministic over immutable, identified inputs. A subject owns
-canonical property IDs and an explicit context reference; a separate activity
-owns the validation method/version, provenance, and time. Results preserve both
-identities and return structured violations.
+canonical property IDs and an explicit exact context revision; a separate
+activity owns the validation method/version, provenance, and time. Results
+preserve both identities and return structured violations.
 """
 
 from __future__ import annotations
@@ -190,6 +190,7 @@ class ValidationSubject(OntologyObject):
     """An immutable, versioned data subject supplied to shape validation."""
 
     context: Id | None
+    context_version: Version | None = None
     properties: tuple[PropertyValues, ...] = ()
 
     def __post_init__(self) -> None:
@@ -201,6 +202,14 @@ class ValidationSubject(OntologyObject):
         ):
             raise MalformedInputError(
                 "ValidationSubject.context must be a CONTEXT-kind Id or None"
+            )
+        if self.context is None and self.context_version is not None:
+            raise MalformedInputError(
+                "ValidationSubject.context_version requires a context"
+            )
+        if self.context is not None and not isinstance(self.context_version, Version):
+            raise MalformedInputError(
+                "ValidationSubject.context_version must be a Version when context is set"
             )
         if not isinstance(self.properties, tuple) or not all(
             isinstance(item, PropertyValues) for item in self.properties
@@ -294,6 +303,7 @@ class ValidationResult(OntologyObject):
     subject: Id
     subject_version: Version
     context: Id | None
+    context_version: Version | None
     activity: Id
     method: str
     outcome: ValidationOutcome
@@ -320,6 +330,14 @@ class ValidationResult(OntologyObject):
         ):
             raise MalformedInputError(
                 "ValidationResult.context must be a CONTEXT-kind Id or None"
+            )
+        if self.context is None and self.context_version is not None:
+            raise MalformedInputError(
+                "ValidationResult.context_version requires a context"
+            )
+        if self.context is not None and not isinstance(self.context_version, Version):
+            raise MalformedInputError(
+                "ValidationResult.context_version must be a Version when context is set"
             )
         if not isinstance(self.method, str) or self.method == "":
             raise MalformedInputError("ValidationResult.method must be a non-empty str")
@@ -419,6 +437,7 @@ def validate_shape(
             subject=subject.id,
             subject_version=subject.version,
             context=subject.context,
+            context_version=subject.context_version,
             activity=activity.id,
             method=activity.method,
             outcome=outcome,
