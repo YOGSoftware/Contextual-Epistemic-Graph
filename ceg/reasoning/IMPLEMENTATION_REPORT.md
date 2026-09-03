@@ -57,7 +57,7 @@ MYPYPATH=../core:../ontology:../graph:../context:../evidence:../models:../proven
 Reasoning suite: **41 passed**. Mypy and Ruff lint/format: **passed**.
 Synthetic benchmark: 1.0 expected-case accuracy; coordination median 11.558 ms
 per 500 cases (95% bootstrap CI 11.521–11.781 ms).
-The repository eleven-module gate passes **769 tests**, including an eight-test
+The repository twelve-module gate passes **837 tests**, including a twelve-test
 integration suite and eleven shared benchmark-contract tests. The integration
 contract composes all three reasoning methods over complete upstream records
 and persists the lossless composite through storage.
@@ -71,9 +71,9 @@ the target is false or invalid.
 ## Deferred Work
 
 Additional method adapters and empirically justified decomposable comparison
-belong to later benchmarked work. Novelty is implemented but its lossless
-reasoning/retrieval trace adapter remains a documented follow-up; validation is
-not implemented.
+belong to later benchmarked work. ADR 0021 now preserves complete reasoning
+payloads through novelty's retrieval-derived prior-selection trace; validation
+consumes the same immutable composite without collapsing method semantics.
 
 ## Contract Changes
 

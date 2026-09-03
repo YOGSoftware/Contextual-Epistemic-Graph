@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export PYTHONDONTWRITEBYTECODE=1
 
 repository_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
@@ -39,7 +40,7 @@ MYPYPATH=../core .venv/bin/python -m mypy \
 
 cd "$repository_dir/ceg/models"
 ../context/.venv/bin/python -m pytest -p no:cacheprovider
-MYPYPATH=../core:../ontology:../context ../context/.venv/bin/python -m mypy \
+MYPYPATH=../core:../ontology:../context:../graph:../retrieval:../evidence:../models:../provenance:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation ../context/.venv/bin/python -m mypy \
   --cache-dir=/tmp/ceg-models-mypy models tests
 ../context/.venv/bin/python -m ruff check --no-cache models tests
 ../context/.venv/bin/python -m ruff format --check --no-cache models tests
@@ -80,16 +81,77 @@ MYPYPATH=../core:../ontology:../graph:../context:../evidence:../models:../proven
 
 cd "$repository_dir/ceg/novelty"
 PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
-MYPYPATH=../core:../ontology:../context ../context/.venv/bin/python -m mypy \
+MYPYPATH=../core:../ontology:../context:../graph:../retrieval:../evidence:../models:../provenance:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation ../context/.venv/bin/python -m mypy \
   --cache-dir=/tmp/ceg-novelty-mypy novelty tests
 ../context/.venv/bin/python -m ruff check --no-cache novelty tests
 ../context/.venv/bin/python -m ruff format --check --no-cache novelty tests
 
+cd "$repository_dir/ceg/validation"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../provenance:../context:../evidence:../models:../graph:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation:../retrieval:../novelty \
+  ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-validation-mypy validation tests
+../context/.venv/bin/python -m ruff check --no-cache validation tests benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache validation tests benchmarks
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python benchmarks/benchmark_validation.py --smoke
+
+cd "$repository_dir/ceg/reputation"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../provenance:../context:../evidence:../models:../graph:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation:../retrieval:../novelty:../validation \
+  ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-reputation-mypy reputation tests
+../context/.venv/bin/python -m ruff check --no-cache reputation tests benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache reputation tests benchmarks
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python benchmarks/benchmark_reputation.py --smoke
+
+cd "$repository_dir/ceg/ai"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../provenance:../context:../evidence:../models:../graph:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation:../retrieval:../novelty:../validation \
+  ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-ai-mypy ai tests
+../context/.venv/bin/python -m ruff check --no-cache ai tests benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache ai tests benchmarks
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python benchmarks/benchmark_ai.py --smoke
+
+cd "$repository_dir/ceg/api"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-api-mypy api tests benchmarks
+../context/.venv/bin/python -m ruff check --no-cache api tests benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache api tests benchmarks
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python benchmarks/benchmark_api.py --smoke
+
+cd "$repository_dir/ceg/security"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-security-mypy security tests benchmarks
+../context/.venv/bin/python -m ruff check --no-cache security tests benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache security tests benchmarks
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python benchmarks/benchmark_security.py --smoke
+
+cd "$repository_dir/ceg/economics"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../provenance:../context:../evidence:../models:../graph:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation:../retrieval:../novelty:../validation:../reputation \
+  ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-economics-mypy economics tests benchmarks
+../context/.venv/bin/python -m ruff check --no-cache economics tests benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache economics tests benchmarks
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python benchmarks/benchmark_economics.py --smoke
+
+cd "$repository_dir/ceg/governance"
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python -m pytest -p no:cacheprovider
+MYPYPATH=../core:../ontology:../provenance:../context:../evidence:../models:../graph:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation:../retrieval:../novelty:../validation:../reputation:../economics \
+  ../context/.venv/bin/python -m mypy \
+  --cache-dir=/tmp/ceg-governance-mypy governance tests benchmarks
+../context/.venv/bin/python -m ruff check --no-cache governance tests benchmarks
+../context/.venv/bin/python -m ruff format --check --no-cache governance tests benchmarks
+PYTHONDONTWRITEBYTECODE=1 ../context/.venv/bin/python benchmarks/benchmark_governance.py --smoke
+
 cd "$repository_dir"
-PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation:ceg/retrieval:ceg/novelty \
+PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation:ceg/retrieval:ceg/novelty:ceg/validation:ceg/reputation:ceg/ai:ceg/api:ceg/security:ceg/economics:ceg/governance \
   ceg/context/.venv/bin/python -m pytest -p no:cacheprovider \
   tests/integration tests/benchmarks
-MYPYPATH=.:ceg/core:ceg/ontology:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/retrieval:ceg/novelty \
+MYPYPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation:ceg/retrieval:ceg/novelty \
   ceg/context/.venv/bin/python -m mypy \
   --cache-dir=/tmp/ceg-benchmarks-mypy benchmarks tests/benchmarks
 ceg/context/.venv/bin/python -m ruff check --no-cache \

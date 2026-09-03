@@ -30,7 +30,8 @@ Versioned values from: core.
 
 ## Outputs
 
-Auditable, versioned results consumed by: evidence, validation, storage.
+Auditable, versioned results consumed by: evidence, reasoning, validation,
+reputation, economics, governance, and storage.
 
 ## Invariants
 
@@ -82,5 +83,6 @@ Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs rem
 
 ## Cross-Module Contracts
 
-Consumes only core; serves evidence, validation, storage. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-
+Consumes only core; serves evidence, reasoning, validation, reputation,
+economics, governance, and storage. Contract changes require an impact note
+before code changes. Read docs/MODULE_MAP.md and linked design docs first.

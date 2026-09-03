@@ -1,0 +1,1 @@
+"""Reproducible economics contract benchmark."""

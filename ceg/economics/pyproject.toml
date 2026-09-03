@@ -1,0 +1,44 @@
+[project]
+name = "ceg-economics"
+version = "0.1.0"
+description = "CEG simulation-first contribution and reward-proposal contracts"
+requires-python = ">=3.10"
+dependencies = [
+  "ceg-core",
+  "ceg-provenance",
+  "ceg-validation",
+  "ceg-reputation",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [
+  ".",
+  "../core",
+  "../ontology",
+  "../provenance",
+  "../context",
+  "../evidence",
+  "../models",
+  "../graph",
+  "../reasoning",
+  "../reasoning/symbolic",
+  "../reasoning/probabilistic",
+  "../reasoning/argumentation",
+  "../retrieval",
+  "../novelty",
+  "../validation",
+  "../reputation",
+]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+follow_imports = "silent"

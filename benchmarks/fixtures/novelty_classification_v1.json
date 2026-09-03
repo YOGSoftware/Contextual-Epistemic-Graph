@@ -2,9 +2,9 @@
   "schema_version": "ceg.benchmark.fixture.v1",
   "dataset": {
     "id": "ceg-novelty-classification",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "module": "novelty",
-    "task": "abstaining exact/context novelty classification",
+    "task": "abstaining exact/context novelty classification with version-pinned retrieval prior selection",
     "license": "CC0-1.0",
     "split": {
       "name": "benchmark",
@@ -14,7 +14,8 @@
       "docs/EXAMPLES.md",
       "docs/CONTEXTUAL_EPISTEMIC_GRAPH.md",
       "docs/OPEN_PROBLEMS.md",
-      "docs/adr/0019-novelty-classification-baseline.md"
+      "docs/adr/0019-novelty-classification-baseline.md",
+      "docs/adr/0021-version-pinned-prior-selection-trace.md"
     ]
   },
   "cases": [
@@ -151,6 +152,74 @@
       "expected": {"outcome": "resource_limit", "reference_class": null},
       "must_preserve": ["typed_failure"],
       "tags": ["resource-limit", "adversarial"]
+    },
+    {
+      "id": "selected-complete-duplicate",
+      "module": "novelty",
+      "operation": "assess_selected_novelty",
+      "subgroup": "retrieval-selection-complete",
+      "input": {
+        "graph_version": "6.0.0",
+        "nodes": [
+          {"id": "prior", "label": "lion inhabits Africa", "node_version": "5.0.0", "entity": "selected-prior", "entity_version": "4.0.0"}
+        ],
+        "edges": [],
+        "query_version": "7.0.0",
+        "terms": ["lion"],
+        "max_candidates": 10,
+        "candidate": {"id": "selected-proposed", "claim_version": "8.0.0", "proposition": "lion inhabits Africa", "context": {"id": "selected-proposed-scope", "version": "3.0.0", "dimensions": [{"axis": "place", "value": "Africa"}]}},
+        "priors": [
+          {"id": "selected-prior", "claim_version": "4.0.0", "proposition": "lion inhabits Africa", "context": {"id": "selected-prior-scope", "version": "2.0.0", "dimensions": [{"axis": "place", "value": "Africa"}]}}
+        ]
+      },
+      "expected": {"outcome": "duplicate", "reference_class": "duplicate", "coverage": "complete", "relevant": ["prior"], "retrieved": ["prior"]},
+      "must_preserve": ["ranking", "query_revision", "index_revision", "graph_revision", "node_revision", "claim_revision", "context_revision", "retrieval_activity", "selection_activity", "novelty_activity", "provenance", "deterministic_replay"],
+      "tags": ["retrieval-integration", "complete", "version-pinned"]
+    },
+    {
+      "id": "selected-truncated-abstention",
+      "module": "novelty",
+      "operation": "assess_selected_novelty",
+      "subgroup": "retrieval-selection-truncated",
+      "input": {
+        "graph_version": "6.1.0",
+        "nodes": [
+          {"id": "a", "label": "lion prior", "node_version": "5.1.0", "entity": "selected-truncated-a", "entity_version": "4.1.0"},
+          {"id": "b", "label": "lion prior", "node_version": "5.2.0", "entity": "selected-truncated-b", "entity_version": "4.2.0"}
+        ],
+        "edges": [],
+        "query_version": "7.1.0",
+        "terms": ["lion"],
+        "max_candidates": 1,
+        "candidate": {"id": "selected-truncated-proposed", "claim_version": "8.1.0", "proposition": "same", "context": {"id": "selected-truncated-proposed-scope", "dimensions": [{"axis": "place", "value": "A"}]}},
+        "priors": [
+          {"id": "selected-truncated-a", "claim_version": "4.1.0", "proposition": "same", "context": {"id": "selected-truncated-prior-scope", "dimensions": [{"axis": "place", "value": "A"}]}}
+        ]
+      },
+      "expected": {"outcome": "abstain", "reference_class": null, "coverage": "truncated", "relevant": ["a", "b"], "retrieved": ["a"]},
+      "must_preserve": ["coverage", "truncation", "uncertainty", "ranking", "claim_revision", "provenance"],
+      "tags": ["retrieval-integration", "truncated", "abstention"]
+    },
+    {
+      "id": "selected-empty-abstention",
+      "module": "novelty",
+      "operation": "assess_selected_novelty",
+      "subgroup": "retrieval-selection-empty",
+      "input": {
+        "graph_version": "6.2.0",
+        "nodes": [
+          {"id": "unrelated", "label": "stellar astronomy", "node_version": "5.3.0", "entity": "unrelated-claim", "entity_version": "4.3.0"}
+        ],
+        "edges": [],
+        "query_version": "7.2.0",
+        "terms": ["lion"],
+        "max_candidates": 10,
+        "candidate": {"id": "selected-empty-proposed", "claim_version": "8.2.0", "proposition": "lion claim", "context": {"id": "selected-empty-proposed-scope", "dimensions": [{"axis": "place", "value": "A"}]}},
+        "priors": []
+      },
+      "expected": {"outcome": "abstain", "reference_class": null, "coverage": "empty", "relevant": [], "retrieved": []},
+      "must_preserve": ["coverage", "uncertainty", "ranking", "query_revision", "graph_revision", "provenance"],
+      "tags": ["retrieval-integration", "empty", "abstention"]
     }
   ]
 }

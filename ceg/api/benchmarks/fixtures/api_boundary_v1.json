@@ -1,0 +1,17 @@
+{
+  "dataset": "ceg-api-boundary",
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "seed": 24001,
+  "annotation_provenance": "CEG synthetic structural cases derived from docs/API.md, docs/SECURITY.md, and ADR 0024; no empirical truth labels.",
+  "scenarios": [
+    {"id": "resource-preservation", "subgroup": "projection"},
+    {"id": "cursor-roundtrip", "subgroup": "pagination"},
+    {"id": "cursor-tamper", "subgroup": "adversarial"},
+    {"id": "mutation-precondition", "subgroup": "mutation"},
+    {"id": "authorization-denial", "subgroup": "authorization"},
+    {"id": "operation-abstention", "subgroup": "operation"},
+    {"id": "error-redaction", "subgroup": "error"}
+  ]
+}
+

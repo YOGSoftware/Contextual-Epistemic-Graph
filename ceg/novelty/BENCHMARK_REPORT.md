@@ -2,15 +2,16 @@
 
 ## Result
 
-The exact/context `assess_novelty` baseline matched all **10/10** versioned
+The exact/context baseline and ADR 0021 selected-prior path matched all
+**13/13** versioned
 fixture outcomes with zero candidate/prior/context/provenance/activity
 preservation failures. This is contract conformance, not evidence that the
 classifier recognizes every novelty relation.
 
-Across the nine semantic cases (excluding typed resource failure):
+Across the twelve semantic cases (excluding typed resource failure):
 
-- resolved coverage: **4/9 (44.4%)**;
-- abstention rate: **5/9 (55.6%)**;
+- resolved coverage: **5/12 (41.7%)**;
+- abstention rate: **7/12 (58.3%)**;
 - selective accuracy on resolved, reference-labeled cases: **1.0**;
 - false `NOVEL_CLAIM` emissions: **0**;
 - semantic paraphrase and unproven new-claim cases: explicit `ABSTAIN`.
@@ -21,20 +22,21 @@ counted as epistemic abstention.
 ## Dataset and method
 
 - Contract: `ceg.benchmark.fixture.v1` (ADR 0017)
-- Dataset: `ceg-novelty-classification` version 1.0.0
-- SHA-256: `f6dbad8f346ec2ce392bf723b969fb111f2890a5b30114f1520eec6e6b237747`
+- Dataset: `ceg-novelty-classification` version 1.1.0
+- SHA-256: `fc1e0afa3c1280d6df20dca56de1ca13dc4a0607bf8c6a9d8085707acad5e46e`
 - License: CC0-1.0; curated structural fixtures, no personal data
 - Annotation provenance: EXAMPLES, Contextual Epistemic Graph, Open Problems,
-  and ADR 0019
+  ADR 0019, and ADR 0021
 - Split: exhaustive curated benchmark set; no fitting or train/test split
 - Coverage: exact/normalized identity, context refinement/mismatch,
   missing/ambiguous context, empty priors, semantic paraphrase, unproven novelty,
-  conflicting signals, and typed resource exhaustion
+  conflicting signals, complete/truncated/empty retrieval selections, and
+  typed resource exhaustion
 - Performance: 500 cases x 9 repetitions; seed 17017; 2,000 bootstrap samples
 
-Median time was **143.090 ms per 500 cases** (95% bootstrap interval
-142.855-143.211 ms), throughput **3,494.3 cases/s**, and peak traced memory
-**128,642 bytes** on macOS arm64/Python 3.14.6.
+Median time was **156.196 ms per 500 cases** (95% bootstrap interval
+153.716-163.059 ms), throughput **3,201.1 cases/s**, and peak traced memory
+**125,548 bytes** on macOS arm64/Python 3.14.6.
 
 ## Calibration and error analysis
 
@@ -55,10 +57,13 @@ representative claim population. Runtime confidence intervals describe local
 execution variability, not sampling uncertainty in classification quality.
 Reference labels are categorical and do not test multilinguality, model/time
 alignment, adversarial paraphrases, retrieval poisoning, or human disagreement.
+The three combined cases verify selected-prior contract behavior and report
+Recall@k (1.0 complete, 0.5 truncated, undefined empty); they are not a
+representative retrieval-quality sample.
 
 Run from the repository root:
 
 ```text
-PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/retrieval:ceg/novelty \
+PYTHONPATH=.:ceg/core:ceg/ontology:ceg/provenance:ceg/context:ceg/evidence:ceg/models:ceg/graph:ceg/storage:ceg/reasoning:ceg/reasoning/symbolic:ceg/reasoning/probabilistic:ceg/reasoning/argumentation:ceg/retrieval:ceg/novelty \
   ceg/context/.venv/bin/python benchmarks/benchmark_completed_modules.py
 ```

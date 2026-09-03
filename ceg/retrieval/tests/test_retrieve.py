@@ -21,6 +21,7 @@ from graph import Edge
 from ontology import Term
 
 from retrieval import (
+    Uncertainty,
     retrieve,
 )
 
@@ -114,6 +115,9 @@ class TestRecallBehavior:
         )
         assert len(r.candidates) == 1
         assert r.candidates[0].node.value == "n1"
+        assert r.candidate_limit == 1
+        assert r.total_matches == 2
+        assert r.truncated
 
     def test_empty_candidate_set_is_valid_abstention(self):
         r = retrieve(
@@ -123,6 +127,8 @@ class TestRecallBehavior:
         )
         assert r.candidates == ()
         assert r.method == "lexical-recall-v1"
+        assert r.total_matches == 0
+        assert not r.truncated
 
 
 class TestParaphraseEdgeCase:
@@ -202,6 +208,17 @@ class TestEnvelopeCoherence:
         assert r.query == query_id("q1")
         assert r.index.graph == r.graph
         assert r.index.graph_version == r.graph_version
+        assert r.graph_provenance == recall_graph().provenance
+        assert r.candidate_limit == 10
+        assert r.total_matches == len(r.candidates)
+        for candidate in r.candidates:
+            node = recall_graph().node_by_id(candidate.node)
+            assert node is not None
+            assert candidate.node_provenance == node.provenance
+            assert (candidate.entity, candidate.entity_version) == (
+                node.entity,
+                node.entity_version,
+            )
 
     def test_index_version_audit_counts(self):
         r = retrieve(recall_graph(), make_query(), make_activity())
@@ -210,6 +227,13 @@ class TestEnvelopeCoherence:
         assert r.index.term_count == 9
         assert r.index.node_count == 4
         assert r.index.version == r.version
+
+    def test_activity_uncertainty_is_preserved_across_derived_envelopes(self):
+        note = Uncertainty("bounded lexical recall")
+        r = retrieve(recall_graph(), make_query(), make_activity(uncertainty=note))
+        assert r.uncertainty is note
+        assert r.index.uncertainty is note
+        assert all(candidate.uncertainty is note for candidate in r.candidates)
 
 
 class TestNormalizationEdgeCases:
@@ -279,6 +303,15 @@ class TestFailureBehavior:
         a = make_activity(provenance=shared)
         with pytest.raises(MalformedInputError):
             retrieve(g, make_query(), a)
+
+    def test_activity_provenance_shared_with_node_is_rejected(self):
+        shared = prov("shared-node")
+        g = recall_graph(
+            nodes=(node_record("n1", label="lion", provenance=shared),),
+            edges=(),
+        )
+        with pytest.raises(MalformedInputError, match="node provenance"):
+            retrieve(g, make_query(terms=("lion",)), make_activity(provenance=shared))
 
     def test_whitespace_only_term_rejected(self):
         # A term that normalizes to empty is a typed failure, not abstention.

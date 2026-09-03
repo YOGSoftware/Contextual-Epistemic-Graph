@@ -33,6 +33,9 @@ manifest round-trip, and eleven-module repository integration are implemented.
   rollback.
 - `PayloadCodec` / `CodecRegistry`: exact name/version compatibility and a safe
   canonical structural JSON baseline without pickle or reflective imports.
+- `ExplicitDomainJsonCodec`: application-configured immutable tag-to-type
+  allowlist for frozen dataclasses/enums, canonical nested encoding, schema
+  fingerprint compatibility, depth/size bounds, and no data-directed imports.
 - `Principal` / `AuthorizationPolicy`: deny-by-default action checks for read,
   append, snapshot, migrate, and rollback.
 
@@ -91,6 +94,9 @@ Absent exact/latest lookups return `None`; absent histories return empty tuples.
 - `EVENT` and `SNAPSHOT` extend core identity taxonomy under ADR 0014.
 - Durable snapshot membership pins exact revisions. Codec reads require the
   persisted exact name/version; no compatibility is guessed.
+- Domain codecs instantiate only pre-registered types. A changed registry
+  fingerprint is an unsupported compatibility contract, even when a caller
+  reuses the same codec name/version.
 
 ## Dependency Assumptions
 
@@ -102,7 +108,7 @@ dependency direction.
 
 ## Tests Added
 
-The 51 storage tests cover the earlier semantic suite plus:
+The 61 storage tests cover the earlier semantic suite plus:
 
 - record/event/blob/snapshot construction and provenance preservation;
 - canonical ID kinds and malformed types;
@@ -117,10 +123,14 @@ The 51 storage tests cover the earlier semantic suite plus:
   replay behavior, exact snapshot pinning, per-action authorization, reversible
   migrations and migration audit provenance, checksum/row tampering, and exact
   codec compatibility failures.
+- deterministic explicit-domain round trips, immutable registry copying,
+  unregistered/forged type rejection, and same-key schema mismatch failure.
 
 The completed-module integration scenario persists ontology, context, evidence,
 models, graph traversal/projection, and provenance-bearing values, then verifies
 exact retrieval, histories, event/blob preservation, and snapshot reproduction.
+The ADR 0021 integration additionally persists a complete nested
+retrieval/reasoning/novelty selection trace and reconstructs it after restart.
 
 ## Verification Commands
 
@@ -138,11 +148,11 @@ git diff --check
 
 ## Verification Results
 
-- storage pytest: **51 passed**;
+- storage pytest: **61 passed**;
 - storage mypy: **Success, no issues**;
 - storage Ruff lint/format: **passed**;
-- eleven-module integration: **8 passed**;
-- full eleven-module repository runner: **769 passed**; all mypy and Ruff gates
+- twelve-module integration: **12 passed**;
+- full twelve-module repository runner: **837 passed**; all mypy and Ruff gates
   passed; `git diff --check` passed.
 
 ## Known Limitations
@@ -189,13 +199,13 @@ integration path only adapts complete domain values into storage records.
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Owned behavior through public contracts | PASS | Reference and durable adapters; 51 tests |
+| Owned behavior through public contracts | PASS | Reference and durable adapters; 61 tests |
 | Typed interfaces and failures | PASS | mypy clean; typed core failures and absent-query abstention |
 | Provenance/identity/version preservation | PASS | record invariants, durable manifest round-trip, and eleven-module repository integration |
 | Append/version and reproducible indexes | PASS | replay/tamper/stale/history and digest regression tests |
 | Security/adversarial coverage | PASS | immutable payload, metadata tamper, digest forgery, capacity tests |
 | Dependency and scope discipline | PASS | dependency scan; core + stdlib only; no concrete backend |
-| Docs/ADR current | PASS | ADRs 0014/0015, benchmark, and this report |
+| Docs/ADR current | PASS | ADRs 0014/0015/0021, benchmark, and this report |
 | Benchmark gate | PASS | Synthetic v1, fixed seed, latency CI and resource cost |
 | Durable migrations | PASS | Atomic apply/rollback, checksum, provenance and actor audit |
 

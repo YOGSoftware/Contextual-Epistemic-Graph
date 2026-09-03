@@ -11,6 +11,16 @@ from argumentation import (
 )
 from context import ComparisonActivity, Context, Definition, Dimension, compare_contexts
 from core import Id, IdKind, ProvenanceRef, Version
+from economics import (
+    EconomicsAction,
+    EconomicsActivity,
+    RewardReason,
+    RewardStatus,
+    define_no_transfer_mechanism,
+    propose_reward,
+    record_contribution,
+    simulate,
+)
 from evidence import (
     Evidence,
     EvidenceActivity,
@@ -19,6 +29,20 @@ from evidence import (
     SourceLink,
     assess_dependence,
     assess_evidence,
+)
+from governance import (
+    AppealDestination,
+    DecisionReason,
+    DecisionStatus,
+    GovernanceAction,
+    GovernanceActivity,
+    ProposalKind,
+    VoteChoice,
+    decide,
+    publish_policy,
+    record_vote,
+    route_appeal,
+    submit_proposal,
 )
 from graph import (
     Edge,
@@ -46,7 +70,11 @@ from novelty import (
 from novelty import (
     NoveltyActivity,
     NoveltyClass,
+    PriorSelectionActivity,
+    SelectionCoverage,
     assess_novelty,
+    assess_selected_novelty,
+    select_priors,
 )
 from ontology import (
     Constraint,
@@ -69,6 +97,7 @@ from probabilistic import (
 from provenance import (
     Activity,
     ActivityRevisionRef,
+    AgentRef,
     Derivation,
     EntityRevisionRef,
     InMemoryLineageStore,
@@ -82,6 +111,15 @@ from reasoning import (
     ReasoningRequest,
     compose,
     record_method_result,
+)
+from reputation import (
+    EstimateStatus,
+    EventSignal,
+    ReputationAction,
+    ReputationActivity,
+    build_profile,
+    estimate_reliability,
+    record_event,
 )
 from retrieval import (
     Query as RetrievalQuery,
@@ -110,6 +148,21 @@ from symbolic import (
     TheoryInput,
     infer,
 )
+from validation import (
+    AggregationPolicy,
+    AppealGround,
+    PreScreenFlag,
+    PreScreenStatus,
+    ReviewVerdict,
+    RevisionRef,
+    ValidationAction,
+    WorkflowActivity,
+    aggregate,
+    assign,
+    file_appeal,
+    record_review,
+    submit,
+)
 
 NOW = datetime(2026, 8, 15, tzinfo=timezone.utc)
 
@@ -126,6 +179,30 @@ def anchor(value: str, parent: str | None = None) -> ProvenanceAnchor:
         parent=provenance_ref(parent) if parent else None,
         timestamp=NOW,
     )
+
+
+class AllowAllValidationActions:
+    def allows(self, actor: AgentRef, action: ValidationAction, subject: Id) -> bool:
+        del actor, action, subject
+        return True
+
+
+class AllowAllReputationActions:
+    def allows(self, actor: AgentRef, action: ReputationAction, subject: Id) -> bool:
+        del actor, action, subject
+        return True
+
+
+class AllowAllEconomicsActions:
+    def allows(self, actor: AgentRef, action: EconomicsAction, subject: Id) -> bool:
+        del actor, action, subject
+        return True
+
+
+class AllowAllGovernanceActions:
+    def allows(self, actor: AgentRef, action: GovernanceAction, subject: Id) -> bool:
+        del actor, action, subject
+        return True
 
 
 def vocabulary_property(value: str) -> Property:
@@ -1032,6 +1109,16 @@ def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
     lineage = InMemoryLineageStore()
     lineage.append_anchor(anchor("root"))
     for value in (
+        "vocabulary",
+        "novelty-prior-node-source",
+        "novelty-retrieval-graph-source",
+        "novelty-retrieval-query-source",
+        "novelty-retrieval-activity",
+        "novelty-candidate-context-source",
+        "novelty-prior-context-source",
+        "novelty-proposed-source",
+        "novelty-prior-source",
+        "novelty-selection-activity",
         "novelty-assessment-activity",
         "novelty-context-activity",
     ):
@@ -1055,24 +1142,22 @@ def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
         timestamp=NOW,
         nodes=(node,),
     )
-    ranking = retrieve_candidates(
-        graph,
-        RetrievalQuery(
-            id=Id(IdKind.QUERY, "novelty-retrieval-query"),
-            version=Version(7),
-            provenance=provenance_ref("novelty-retrieval-query-source"),
-            timestamp=NOW,
-            terms=("lion",),
-            max_candidates=10,
-        ),
-        RetrievalActivity(
-            id=Id(IdKind.ACTIVITY, "novelty-retrieval-run"),
-            version=Version(8),
-            provenance=provenance_ref("novelty-retrieval-activity"),
-            timestamp=NOW,
-            method="ceg.retrieval.lexical-recall-v1",
-        ),
+    retrieval_query = RetrievalQuery(
+        id=Id(IdKind.QUERY, "novelty-retrieval-query"),
+        version=Version(7),
+        provenance=provenance_ref("novelty-retrieval-query-source"),
+        timestamp=NOW,
+        terms=("lion",),
+        max_candidates=10,
     )
+    retrieval_activity = RetrievalActivity(
+        id=Id(IdKind.ACTIVITY, "novelty-retrieval-run"),
+        version=Version(8),
+        provenance=provenance_ref("novelty-retrieval-activity"),
+        timestamp=NOW,
+        method="ceg.retrieval.lexical-recall-v1",
+    )
+    ranking = retrieve_candidates(graph, retrieval_query, retrieval_activity)
     recalled = ranking.candidates[0]
     assert (recalled.node, recalled.node_version) == (node.id, node.version)
     assert (node.entity, node.entity_version) == (prior_claim, prior_version)
@@ -1110,18 +1195,40 @@ def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
         proposition=node.label,
         context=prior_scope,
     )
-    activity = NoveltyActivity(
-        id=Id(IdKind.ACTIVITY, "novelty-assessment-run"),
+    selection_activity = PriorSelectionActivity(
+        id=Id(IdKind.ACTIVITY, "novelty-selection-run"),
         version=Version(12),
+        provenance=provenance_ref("novelty-selection-activity"),
+        timestamp=NOW,
+        method="ceg.novelty.resolve-retrieval-v1",
+    )
+    selection = select_priors(
+        ranking,
+        retrieval_query,
+        retrieval_activity,
+        (prior,),
+        (),
+        selection_activity,
+    )
+    novelty_activity = NoveltyActivity(
+        id=Id(IdKind.ACTIVITY, "novelty-assessment-run"),
+        version=Version(13),
         provenance=provenance_ref("novelty-assessment-activity"),
         timestamp=NOW,
         method="ceg.novelty.exact-context-v1",
         context_provenance=provenance_ref("novelty-context-activity"),
     )
 
-    assessment = assess_novelty(proposed, (prior,), activity)
+    assessment = assess_selected_novelty(proposed, selection, novelty_activity)
 
     assert assessment.classification is NoveltyClass.DUPLICATE
+    assert assessment.prior_selection is selection
+    assert selection.coverage is SelectionCoverage.COMPLETE
+    assert selection.ranking is ranking
+    assert selection.query is retrieval_query
+    assert selection.retrieval_activity is retrieval_activity
+    assert selection.resolved[0].retrieval is recalled
+    assert selection.resolved[0].prior is prior
     assert (assessment.candidate, assessment.candidate_version) == (
         proposed.id,
         proposed.claim_version,
@@ -1148,6 +1255,15 @@ def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
             label=comparison.context_comparison.method,
         )
     )
+    resolved_activity = lineage.append_activity(
+        Activity(
+            id=selection.activity,
+            version=selection.version,
+            provenance=selection.provenance,
+            timestamp=selection.timestamp,
+            label=selection.method,
+        )
+    )
     assert (comparison.candidate_context, comparison.candidate_context_version) == (
         candidate_scope.id,
         candidate_scope.version,
@@ -1156,9 +1272,12 @@ def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
         prior_scope.id,
         prior_scope.version,
     )
-    assert comparison.context_comparison.provenance == activity.context_provenance
+    assert (
+        comparison.context_comparison.provenance == novelty_activity.context_provenance
+    )
     assert comparison.context_comparison.provenance != assessment.provenance
     assert outer_activity.id != inner_activity.id
+    assert resolved_activity.id not in (outer_activity.id, inner_activity.id)
     assert lineage.activity(outer_activity.id, outer_activity.version) is outer_activity
     assert lineage.activity(inner_activity.id, inner_activity.version) is inner_activity
     assert lineage.latest_anchor(assessment.provenance.record) is not None
@@ -1166,6 +1285,18 @@ def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
         lineage.latest_anchor(comparison.context_comparison.provenance.record)
         is not None
     )
+    for reference in (
+        selection.provenance,
+        selection.ranking.graph_provenance,
+        selection.query.provenance,
+        selection.retrieval_activity.provenance,
+        recalled.node_provenance,
+        prior.provenance,
+        prior.context.provenance,
+        proposed.provenance,
+        proposed.context.provenance,
+    ):
+        assert lineage.latest_anchor(reference.record) is not None
 
     repository = InMemoryRepositoryAdapter()
     stored = repository.append_record(
@@ -1179,3 +1310,549 @@ def test_retrieval_context_ontology_to_novelty_preserves_exact_boundaries():
     )
     assert repository.record(assessment.id, assessment.version) is stored
     assert stored.payload is assessment
+
+
+def test_validation_reputation_economics_governance_preserve_scope_and_lineage():
+    lineage = InMemoryLineageStore()
+    lineage.append_anchor(anchor("validation-root"))
+    for value in (
+        "vocabulary",
+        "validation-context-source",
+        "validation-candidate-source",
+        "validation-novelty-activity",
+        "validation-novelty-context-activity",
+        "validation-author-source",
+        "validation-submit-activity",
+        "validation-reviewer-one-source",
+        "validation-reviewer-two-source",
+        "validation-assign-one-activity",
+        "validation-assign-two-activity",
+        "validation-review-one-activity",
+        "validation-review-two-activity",
+        "validation-aggregate-activity",
+        "validation-appeal-activity",
+        "reputation-coordinator-source",
+        "reputation-event-activity",
+        "reputation-profile-activity",
+        "reputation-estimate-activity",
+        "reputation-author-profile-activity",
+        "reputation-author-estimate-activity",
+        "economics-record-activity",
+        "economics-mechanism-activity",
+        "economics-proposal-activity",
+        "economics-simulation-activity",
+        "governance-policy-activity",
+        "governance-proposal-activity",
+        "governance-vote-one-activity",
+        "governance-vote-two-activity",
+        "governance-decision-activity",
+        "governance-appeal-route-activity",
+    ):
+        lineage.append_anchor(anchor(value, "validation-root"))
+
+    scope = Context(
+        id=Id(IdKind.CONTEXT, "validation-integration-scope"),
+        version=Version(3),
+        provenance=provenance_ref("validation-context-source"),
+        timestamp=NOW,
+        dimensions=(
+            Dimension(
+                vocabulary_property("validation-domain"),
+                "bounded",
+                Definition(
+                    Term(
+                        id=Id(IdKind.ONTOLOGY_TERM, "validation-reputation-domain"),
+                        version=Version(2),
+                        provenance=provenance_ref("vocabulary"),
+                        timestamp=NOW,
+                        label="validation reputation domain",
+                    ),
+                    "Canonical domain scope for reviewer history",
+                ),
+            ),
+        ),
+    )
+    candidate = NoveltyCandidate(
+        id=Id(IdKind.CLAIM, "validation-integration-claim"),
+        version=Version(1),
+        provenance=provenance_ref("validation-candidate-source"),
+        timestamp=NOW,
+        claim_version=Version(4),
+        proposition="A scoped claim awaiting independent review",
+        context=scope,
+    )
+    novelty = assess_novelty(
+        candidate,
+        (),
+        NoveltyActivity(
+            id=Id(IdKind.ACTIVITY, "validation-novelty-run"),
+            version=Version(5),
+            provenance=provenance_ref("validation-novelty-activity"),
+            context_provenance=provenance_ref("validation-novelty-context-activity"),
+            timestamp=NOW,
+            method="ceg.novelty.exact-context-v1",
+        ),
+    )
+    author_id = Id(IdKind.AGENT, "validation-integration-author")
+    author = lineage.append_agent(
+        AgentRef(
+            id=author_id,
+            agent=author_id,
+            version=Version(2),
+            provenance=provenance_ref("validation-author-source"),
+            timestamp=NOW,
+            label="integration author",
+        )
+    )
+    activity = WorkflowActivity(
+        id=Id(IdKind.ACTIVITY, "validation-submit-run"),
+        version=Version(6),
+        provenance=provenance_ref("validation-submit-activity"),
+        timestamp=NOW,
+        action=ValidationAction.SUBMIT,
+        method="ceg.validation.submit-v1",
+        actor=author,
+    )
+
+    submission = submit(
+        candidate,
+        novelty,
+        (),
+        (),
+        None,
+        (),
+        (author,),
+        activity,
+        authority=AllowAllValidationActions(),
+        provenance=lineage,
+    )
+
+    assert submission.candidate is candidate
+    assert submission.novelty is novelty
+    assert submission.candidate.context is scope
+    assert submission.authors == (author,)
+    assert submission.status is PreScreenStatus.FLAGGED
+    assert submission.flags == (
+        PreScreenFlag.NOVELTY_ABSTAINED,
+        PreScreenFlag.NO_EVIDENCE,
+        PreScreenFlag.NO_REASONING,
+    )
+    assert lineage.agent(author.id, author.version) is author
+    assert lineage.latest_anchor(submission.provenance.record) is not None
+
+    repository = InMemoryRepositoryAdapter()
+    stored = repository.append_record(
+        Record(
+            id=submission.id,
+            version=submission.version,
+            provenance=submission.provenance,
+            timestamp=submission.timestamp,
+            payload=submission,
+        )
+    )
+    assert repository.record(submission.id, submission.version) is stored
+    assert stored.payload is submission
+
+    reputation_domain = Id(IdKind.ONTOLOGY_TERM, "validation-reputation-domain")
+    reviewers = tuple(
+        lineage.append_agent(
+            AgentRef(
+                id=Id(IdKind.AGENT, f"validation-reviewer-{index}"),
+                agent=Id(IdKind.AGENT, f"validation-reviewer-{index}"),
+                version=Version(2),
+                provenance=provenance_ref(
+                    f"validation-reviewer-{'one' if index == 1 else 'two'}-source"
+                ),
+                timestamp=NOW,
+                label=f"integration reviewer {index}",
+            )
+        )
+        for index in (1, 2)
+    )
+    review_records = []
+    for index, reviewer in enumerate(reviewers, start=1):
+        assignment = assign(
+            submission,
+            reviewer,
+            (),
+            True,
+            WorkflowActivity(
+                id=Id(IdKind.ACTIVITY, f"validation-assign-{index}"),
+                version=Version(7),
+                provenance=provenance_ref(
+                    f"validation-assign-{'one' if index == 1 else 'two'}-activity"
+                ),
+                timestamp=NOW,
+                action=ValidationAction.ASSIGN,
+                method="ceg.validation.assign-v1",
+                actor=author,
+            ),
+            authority=AllowAllValidationActions(),
+            provenance=lineage,
+        )
+        review_records.append(
+            record_review(
+                submission,
+                assignment,
+                ReviewVerdict.SUPPORTS,
+                "Exact scoped procedural review",
+                0.8,
+                (reputation_domain,),
+                (),
+                (),
+                WorkflowActivity(
+                    id=Id(IdKind.ACTIVITY, f"validation-review-{index}"),
+                    version=Version(7),
+                    provenance=provenance_ref(
+                        f"validation-review-{'one' if index == 1 else 'two'}-activity"
+                    ),
+                    timestamp=NOW,
+                    action=ValidationAction.REVIEW,
+                    method="ceg.validation.review-v1",
+                    actor=reviewer,
+                ),
+                authority=AllowAllValidationActions(),
+                provenance=lineage,
+            )
+        )
+    outcome = aggregate(
+        submission,
+        tuple(review_records),
+        AggregationPolicy(method_version=Version(7), minimum_reviews=2),
+        WorkflowActivity(
+            id=Id(IdKind.ACTIVITY, "validation-aggregate"),
+            version=Version(7),
+            provenance=provenance_ref("validation-aggregate-activity"),
+            timestamp=NOW,
+            action=ValidationAction.AGGREGATE,
+            method="ceg.validation.aggregate-v1",
+            actor=author,
+        ),
+        authority=AllowAllValidationActions(),
+        provenance=lineage,
+    )
+    validation_appeal = file_appeal(
+        outcome,
+        author,
+        AppealGround.PROCEDURE,
+        (),
+        (RevisionRef(review_records[0].id, review_records[0].version),),
+        "Request a fresh procedural review without changing the prior outcome",
+        WorkflowActivity(
+            id=Id(IdKind.ACTIVITY, "validation-appeal"),
+            version=Version(7),
+            provenance=provenance_ref("validation-appeal-activity"),
+            timestamp=NOW,
+            action=ValidationAction.APPEAL,
+            method="ceg.validation.appeal-v1",
+            actor=author,
+        ),
+        authority=AllowAllValidationActions(),
+        provenance=lineage,
+    )
+    reputation_coordinator_id = Id(IdKind.AGENT, "reputation-coordinator")
+    reputation_coordinator = lineage.append_agent(
+        AgentRef(
+            id=reputation_coordinator_id,
+            agent=reputation_coordinator_id,
+            version=Version(2),
+            provenance=provenance_ref("reputation-coordinator-source"),
+            timestamp=NOW,
+            label="reputation coordinator",
+        )
+    )
+
+    def reputation_activity(
+        action: ReputationAction, value: str, provenance_value: str
+    ) -> ReputationActivity:
+        return ReputationActivity(
+            id=Id(IdKind.ACTIVITY, value),
+            version=Version(8),
+            provenance=provenance_ref(provenance_value),
+            timestamp=NOW,
+            action=action,
+            method=f"ceg.reputation.{action.value}-v1",
+            actor=reputation_coordinator,
+        )
+
+    reputation_event = record_event(
+        outcome,
+        review_records[0],
+        reputation_domain,
+        Version(2),
+        reputation_activity(
+            ReputationAction.RECORD_EVENT,
+            "reputation-event",
+            "reputation-event-activity",
+        ),
+        authority=AllowAllReputationActions(),
+        provenance=lineage,
+    )
+    profile = build_profile(
+        reviewers[0],
+        reputation_domain,
+        Version(2),
+        (reputation_event,),
+        reputation_activity(
+            ReputationAction.BUILD_PROFILE,
+            "reputation-profile",
+            "reputation-profile-activity",
+        ),
+        authority=AllowAllReputationActions(),
+        provenance=lineage,
+    )
+    estimate = estimate_reliability(
+        profile,
+        reputation_activity(
+            ReputationAction.ESTIMATE,
+            "reputation-estimate",
+            "reputation-estimate-activity",
+        ),
+        authority=AllowAllReputationActions(),
+        provenance=lineage,
+    )
+
+    assert reputation_event.outcome is outcome
+    assert reputation_event.review is review_records[0]
+    assert reputation_event.signal is EventSignal.PROCEDURALLY_ALIGNED
+    assert profile.subject is reviewers[0]
+    assert profile.domain == reputation_domain
+    assert profile.domain_version == Version(2)
+    assert estimate.status is EstimateStatus.ABSTAIN
+    assert estimate.value is None
+    reputation_stored = repository.append_record(
+        Record(
+            id=estimate.id,
+            version=estimate.version,
+            provenance=estimate.provenance,
+            timestamp=estimate.timestamp,
+            payload=estimate,
+        )
+    )
+    assert reputation_stored.payload is estimate
+
+    author_profile = build_profile(
+        author,
+        reputation_domain,
+        Version(2),
+        (),
+        reputation_activity(
+            ReputationAction.BUILD_PROFILE,
+            "reputation-author-profile",
+            "reputation-author-profile-activity",
+        ),
+        authority=AllowAllReputationActions(),
+        provenance=lineage,
+    )
+    author_estimate = estimate_reliability(
+        author_profile,
+        reputation_activity(
+            ReputationAction.ESTIMATE,
+            "reputation-author-estimate",
+            "reputation-author-estimate-activity",
+        ),
+        authority=AllowAllReputationActions(),
+        provenance=lineage,
+    )
+
+    def economics_activity(
+        action: EconomicsAction, value: str, provenance_value: str
+    ) -> EconomicsActivity:
+        return EconomicsActivity(
+            id=Id(IdKind.ACTIVITY, value),
+            version=Version(1),
+            provenance=provenance_ref(provenance_value),
+            timestamp=NOW,
+            action=action,
+            method=f"ceg.economics.{action.value}-v1",
+            actor=reputation_coordinator,
+        )
+
+    contribution = record_contribution(
+        outcome,
+        author,
+        economics_activity(
+            EconomicsAction.RECORD_CONTRIBUTION,
+            "economics-record",
+            "economics-record-activity",
+        ),
+        authority=AllowAllEconomicsActions(),
+        provenance=lineage,
+    )
+    mechanism = define_no_transfer_mechanism(
+        26001,
+        8,
+        economics_activity(
+            EconomicsAction.DEFINE_MECHANISM,
+            "economics-mechanism",
+            "economics-mechanism-activity",
+        ),
+        authority=AllowAllEconomicsActions(),
+        provenance=lineage,
+    )
+    proposal = propose_reward(
+        contribution,
+        mechanism,
+        economics_activity(
+            EconomicsAction.PROPOSE_REWARD,
+            "economics-proposal",
+            "economics-proposal-activity",
+        ),
+        reputation=author_estimate,
+        authority=AllowAllEconomicsActions(),
+        provenance=lineage,
+    )
+    simulation = simulate(
+        (contribution,),
+        mechanism,
+        economics_activity(
+            EconomicsAction.SIMULATE,
+            "economics-simulation",
+            "economics-simulation-activity",
+        ),
+        authority=AllowAllEconomicsActions(),
+        provenance=lineage,
+    )
+
+    assert contribution.outcome is outcome
+    assert contribution.outcome.submission.candidate.context is scope
+    assert proposal.reputation is author_estimate
+    assert proposal.status is RewardStatus.ABSTAIN
+    assert RewardReason.REPUTATION_ABSTAINS in proposal.reasons
+    assert proposal.amount_units is None
+    assert simulation.contributions == (contribution,)
+    assert simulation.transfer_count == simulation.total_amount_units == 0
+    economics_stored = repository.append_record(
+        Record(
+            id=proposal.id,
+            version=proposal.version,
+            provenance=proposal.provenance,
+            timestamp=proposal.timestamp,
+            payload=proposal,
+        )
+    )
+    assert economics_stored.payload is proposal
+
+    def governance_activity(
+        action: GovernanceAction,
+        actor: AgentRef,
+        value: str,
+        provenance_value: str,
+    ) -> GovernanceActivity:
+        return GovernanceActivity(
+            id=Id(IdKind.ACTIVITY, value),
+            version=Version(1),
+            provenance=provenance_ref(provenance_value),
+            timestamp=NOW,
+            action=action,
+            method=f"ceg.governance.{action.value}-v1",
+            actor=actor,
+        )
+
+    governance_policy = publish_policy(
+        10,
+        86_400,
+        governance_activity(
+            GovernanceAction.PUBLISH_POLICY,
+            reputation_coordinator,
+            "governance-policy",
+            "governance-policy-activity",
+        ),
+        authority=AllowAllGovernanceActions(),
+        provenance=lineage,
+    )
+    governance_proposal = submit_proposal(
+        ProposalKind.TREASURY,
+        mechanism.id,
+        mechanism.version,
+        "Evaluate the no-transfer control",
+        "Preserve exact validation, reputation, and economics inputs",
+        governance_policy,
+        governance_activity(
+            GovernanceAction.SUBMIT_PROPOSAL,
+            reputation_coordinator,
+            "governance-proposal",
+            "governance-proposal-activity",
+        ),
+        validation_outcomes=(outcome,),
+        reputation_estimates=(author_estimate,),
+        economics_inputs=(proposal, simulation),
+        authority=AllowAllGovernanceActions(),
+        provenance=lineage,
+    )
+    governance_votes = tuple(
+        record_vote(
+            governance_proposal,
+            choice,
+            "Preference only; this ballot is not an epistemic truth judgment",
+            (),
+            governance_activity(
+                GovernanceAction.RECORD_VOTE,
+                reviewer,
+                f"governance-vote-{index}",
+                f"governance-vote-{'one' if index == 1 else 'two'}-activity",
+            ),
+            authority=AllowAllGovernanceActions(),
+            provenance=lineage,
+        )
+        for index, (reviewer, choice) in enumerate(
+            zip(
+                reviewers,
+                (VoteChoice.SUPPORT, VoteChoice.OPPOSE),
+                strict=True,
+            ),
+            start=1,
+        )
+    )
+    governance_decision = decide(
+        governance_proposal,
+        governance_votes,
+        governance_activity(
+            GovernanceAction.DECIDE,
+            reputation_coordinator,
+            "governance-decision",
+            "governance-decision-activity",
+        ),
+        authority=AllowAllGovernanceActions(),
+        provenance=lineage,
+    )
+
+    assert governance_proposal.validation_outcomes == (outcome,)
+    assert governance_proposal.reputation_estimates == (author_estimate,)
+    assert governance_proposal.economics_inputs == (proposal, simulation)
+    assert (
+        governance_proposal.validation_outcomes[0].submission.candidate.context is scope
+    )
+    assert governance_decision.status is DecisionStatus.DEFERRED
+    assert governance_decision.support_count == governance_decision.oppose_count == 1
+    assert governance_decision.excluded_count == 0
+    assert DecisionReason.PROCEDURAL_OUTCOME_IS_NOT_TRUTH in governance_decision.reasons
+    assert DecisionReason.REPUTATION_IS_NON_NUMERIC in governance_decision.reasons
+    assert DecisionReason.ECONOMICS_PROVIDES_NO_TRANSFER in governance_decision.reasons
+    assert DecisionReason.TREASURY_EXECUTION_UNAVAILABLE in governance_decision.reasons
+    assert governance_decision.proposal.economics_inputs[0].amount_units is None
+    governance_appeal_route = route_appeal(
+        governance_decision,
+        governance_activity(
+            GovernanceAction.ROUTE_APPEAL,
+            author,
+            "governance-appeal-route",
+            "governance-appeal-route-activity",
+        ),
+        validation_appeal=validation_appeal,
+        authority=AllowAllGovernanceActions(),
+        provenance=lineage,
+    )
+    assert governance_appeal_route.validation_appeal is validation_appeal
+    assert governance_appeal_route.destination is AppealDestination.VALIDATION
+    assert governance_appeal_route.decision is governance_decision
+    governance_stored = repository.append_record(
+        Record(
+            id=governance_decision.id,
+            version=governance_decision.version,
+            provenance=governance_decision.provenance,
+            timestamp=governance_decision.timestamp,
+            payload=governance_decision,
+        )
+    )
+    assert governance_stored.payload is governance_decision

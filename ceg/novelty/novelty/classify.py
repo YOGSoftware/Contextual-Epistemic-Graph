@@ -51,6 +51,7 @@ from ._validation import validate_untrusted_text
 from .candidate import Candidate
 from .comparison import Comparison, ComparisonRelation, compare
 from .object import NoveltyObject
+from .selection import PriorSelection, SelectionCoverage
 from .uncertainty import Uncertainty
 
 __all__ = [
@@ -58,6 +59,7 @@ __all__ = [
     "NoveltyAssessment",
     "NoveltyClass",
     "assess_novelty",
+    "assess_selected_novelty",
 ]
 
 MAX_METHOD_LENGTH = 256
@@ -154,6 +156,7 @@ class NoveltyAssessment(NoveltyObject):
     classification: NoveltyClass
     activity: Id
     method: str
+    prior_selection: PriorSelection | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -254,7 +257,27 @@ class NoveltyAssessment(NoveltyObject):
             raise MalformedInputError(
                 "NoveltyAssessment.classification must be a NoveltyClass"
             )
-        if self.classification is not _classify(self.comparisons):
+        if self.prior_selection is not None:
+            if not isinstance(self.prior_selection, PriorSelection):
+                raise MalformedInputError(
+                    "NoveltyAssessment.prior_selection must be a PriorSelection or None"
+                )
+            selected = self.prior_selection.resolved
+            if (
+                tuple(item.prior.id for item in selected) != self.priors
+                or tuple(item.prior.claim_version for item in selected)
+                != self.prior_versions
+            ):
+                raise MalformedInputError(
+                    "NoveltyAssessment priors must match its prior selection"
+                )
+        expected_classification = _classify(self.comparisons)
+        if (
+            self.prior_selection is not None
+            and self.prior_selection.coverage is SelectionCoverage.TRUNCATED
+        ):
+            expected_classification = NoveltyClass.ABSTAIN
+        if self.classification is not expected_classification:
             raise MalformedInputError(
                 "NoveltyAssessment.classification must be derived from its comparisons"
             )
@@ -268,6 +291,7 @@ def _assessment_id(
     activity: NoveltyActivity,
     candidate: Candidate,
     comparisons: tuple[Comparison, ...],
+    prior_selection: PriorSelection | None,
 ) -> Id:
     # Binds the activity and the candidate/prior identities and revisions so two
     # distinct assessments never collapse to one Id; long ids cannot overflow the
@@ -277,18 +301,31 @@ def _assessment_id(
         f"{comparison.prior_version}"
         for comparison in comparisons
     )
+    selection_binding = (
+        "explicit-priors"
+        if prior_selection is None
+        else f"{prior_selection.id.value}@{prior_selection.version}"
+    )
     digest = hashlib.sha256(
         (
             f"{activity.id.kind.value}:{activity.id.value}@{activity.version}\x1f"
             f"{candidate.id.kind.value}:{candidate.id.value}@{candidate.claim_version}"
-            f"\x1f{content}"
+            f"\x1f{selection_binding}\x1f{content}"
         ).encode()
     ).hexdigest()
     hint = activity.id.value[:128]
     return Id(IdKind.RESULT, f"novelty-assessment:{hint}:{digest}")
 
 
-def _abstention_reason(comparisons: tuple[Comparison, ...]) -> str:
+def _abstention_reason(
+    comparisons: tuple[Comparison, ...],
+    prior_selection: PriorSelection | None,
+) -> str:
+    if (
+        prior_selection is not None
+        and prior_selection.coverage is SelectionCoverage.TRUNCATED
+    ):
+        return "prior retrieval was truncated; novelty cannot be established"
     if not comparisons:
         return "no prior claims were supplied; novelty cannot be established"
     if any(
@@ -304,10 +341,11 @@ def _abstention_reason(comparisons: tuple[Comparison, ...]) -> str:
     return "conflicting pairwise novelty signals; ambiguous"
 
 
-def assess_novelty(
+def _assess_novelty(
     candidate: Candidate,
     priors: tuple[Candidate, ...],
     activity: NoveltyActivity,
+    prior_selection: PriorSelection | None,
 ) -> NoveltyAssessment:
     """Assess the novelty of ``candidate`` against the provided ``priors``.
 
@@ -332,6 +370,10 @@ def assess_novelty(
         raise MalformedInputError(
             f"assess_novelty activity must be a NoveltyActivity, got {activity!r}"
         )
+    if prior_selection is not None and not isinstance(prior_selection, PriorSelection):
+        raise MalformedInputError(
+            "assess_novelty prior_selection must be a PriorSelection or None"
+        )
     if len(priors) > MAX_PRIORS:
         raise ResourceLimitError(f"assess_novelty exceeds {MAX_PRIORS} prior claims")
     prior_revisions = tuple((prior.id, prior.claim_version) for prior in priors)
@@ -346,6 +388,13 @@ def assess_novelty(
     if (candidate.id, candidate.claim_version) in prior_revisions:
         raise AdversarialInputError(
             "candidate revision cannot be replayed as its own prior"
+        )
+    if (
+        prior_selection is not None
+        and tuple(item.prior for item in prior_selection.resolved) != priors
+    ):
+        raise MalformedInputError(
+            "assessment priors must exactly match the version-pinned selection"
         )
     if (
         activity.provenance
@@ -364,6 +413,13 @@ def assess_novelty(
             in (prior.provenance, prior.context.provenance)
             for prior in priors
         )
+        or (
+            prior_selection is not None
+            and (
+                activity.provenance == prior_selection.provenance
+                or activity.context_provenance == prior_selection.provenance
+            )
+        )
     ):
         raise MalformedInputError(
             "novelty and context activity provenance must be distinct from input provenance"
@@ -371,14 +427,19 @@ def assess_novelty(
 
     comparisons = tuple(compare(candidate, prior, activity) for prior in priors)
     classification = _classify(comparisons)
+    if (
+        prior_selection is not None
+        and prior_selection.coverage is SelectionCoverage.TRUNCATED
+    ):
+        classification = NoveltyClass.ABSTAIN
     uncertainty: Uncertainty | None
     if classification is NoveltyClass.ABSTAIN:
-        uncertainty = Uncertainty(_abstention_reason(comparisons))
+        uncertainty = Uncertainty(_abstention_reason(comparisons, prior_selection))
     else:
         uncertainty = None
 
     return NoveltyAssessment(
-        id=_assessment_id(activity, candidate, comparisons),
+        id=_assessment_id(activity, candidate, comparisons, prior_selection),
         candidate=candidate.id,
         candidate_version=candidate.claim_version,
         priors=tuple(prior.id for prior in priors),
@@ -387,8 +448,38 @@ def assess_novelty(
         classification=classification,
         activity=activity.id,
         method=activity.method,
+        prior_selection=prior_selection,
         version=activity.version,
         provenance=activity.provenance,
         timestamp=activity.timestamp,
         uncertainty=uncertainty,
     )
+
+
+def assess_novelty(
+    candidate: Candidate,
+    priors: tuple[Candidate, ...],
+    activity: NoveltyActivity,
+) -> NoveltyAssessment:
+    """Assess an explicit caller-supplied prior set under ADR 0019.
+
+    Use :func:`assess_selected_novelty` when priors came from retrieval so the
+    complete selection trace and coverage state remain auditable.
+    """
+
+    return _assess_novelty(candidate, priors, activity, None)
+
+
+def assess_selected_novelty(
+    candidate: Candidate,
+    prior_selection: PriorSelection,
+    activity: NoveltyActivity,
+) -> NoveltyAssessment:
+    """Assess exactly the claims in a version-pinned prior selection."""
+
+    if not isinstance(prior_selection, PriorSelection):
+        raise MalformedInputError(
+            "assess_selected_novelty prior_selection must be a PriorSelection"
+        )
+    priors = tuple(item.prior for item in prior_selection.resolved)
+    return _assess_novelty(candidate, priors, activity, prior_selection)

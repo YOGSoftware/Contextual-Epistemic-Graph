@@ -14,7 +14,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core import Id, IdKind, MalformedInputError, ResourceLimitError, Version
+from core import (
+    Id,
+    IdKind,
+    MalformedInputError,
+    ProvenanceRef,
+    ResourceLimitError,
+    Version,
+)
 
 from .candidate import Candidate
 from .index import IndexVersion
@@ -32,8 +39,11 @@ class Ranking(RetrievalObject):
     query_version: Version
     graph: Id
     graph_version: Version
+    graph_provenance: ProvenanceRef
     index: IndexVersion
     candidates: tuple[Candidate, ...]
+    candidate_limit: int
+    total_matches: int
     activity: Id
     method: str
 
@@ -51,6 +61,10 @@ class Ranking(RetrievalObject):
             raise MalformedInputError("Ranking.graph must be a GRAPH-kind Id")
         if not isinstance(self.graph_version, Version):
             raise MalformedInputError("Ranking.graph_version must be a Version")
+        if not isinstance(self.graph_provenance, ProvenanceRef):
+            raise MalformedInputError(
+                "Ranking.graph_provenance must be a ProvenanceRef"
+            )
         if not isinstance(self.index, IndexVersion):
             raise MalformedInputError(
                 f"Ranking.index must be an IndexVersion, got {self.index!r}"
@@ -78,6 +92,26 @@ class Ranking(RetrievalObject):
             )
         if len(self.candidates) > MAX_CANDIDATES:
             raise ResourceLimitError(f"Ranking exceeds {MAX_CANDIDATES} candidates")
+        if (
+            isinstance(self.candidate_limit, bool)
+            or not isinstance(self.candidate_limit, int)
+            or not 1 <= self.candidate_limit <= MAX_CANDIDATES
+        ):
+            raise MalformedInputError(
+                f"Ranking.candidate_limit must be within [1, {MAX_CANDIDATES}]"
+            )
+        if len(self.candidates) > self.candidate_limit:
+            raise MalformedInputError(
+                "Ranking candidates exceed the recorded candidate limit"
+            )
+        if (
+            isinstance(self.total_matches, bool)
+            or not isinstance(self.total_matches, int)
+            or self.total_matches < len(self.candidates)
+        ):
+            raise MalformedInputError(
+                "Ranking.total_matches must be an int at least as large as candidates"
+            )
         if len({c.id for c in self.candidates}) != len(self.candidates):
             raise MalformedInputError("Ranking contains duplicate candidate identities")
         if len({c.node for c in self.candidates}) != len(self.candidates):
@@ -111,3 +145,9 @@ class Ranking(RetrievalObject):
             raise ResourceLimitError(
                 f"Ranking.method exceeds {MAX_METHOD_LENGTH} chars"
             )
+
+    @property
+    def truncated(self) -> bool:
+        """Whether candidate limiting omitted one or more lexical matches."""
+
+        return self.total_matches > len(self.candidates)

@@ -72,6 +72,12 @@ def test_retrieval_recalls_graph_nodes_that_reference_domain_entities():
     )
     assert len(r.candidates) == 1
     assert r.candidates[0].node == node.id
+    assert r.candidates[0].node_provenance == node.provenance
+    assert (r.candidates[0].entity, r.candidates[0].entity_version) == (
+        claim_entity,
+        Version(1),
+    )
+    assert r.graph_provenance == g.provenance
     # Recall is a proposal, not a truth verdict: the candidate score is a match
     # score, and the referenced claim is not marked accepted.
     assert 0.0 <= r.candidates[0].score <= 1.0

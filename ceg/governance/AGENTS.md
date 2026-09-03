@@ -26,7 +26,8 @@ Expose commands/queries and immutable results for these objects; carry method/sc
 
 ## Inputs
 
-Versioned values from: validation, reputation, economics, provenance.
+Canonical identifiers, versions, errors, and provenance references from core;
+versioned business values from validation, reputation, economics, and provenance.
 
 ## Outputs
 
@@ -38,7 +39,7 @@ Preserve identity, context, uncertainty, and provenance; never equate confidence
 
 ## Dependencies
 
-Allowed upstream: validation, reputation, economics, provenance.
+Allowed upstream: core foundations, validation, reputation, economics, provenance.
 
 ## Forbidden Dependencies
 
@@ -82,5 +83,4 @@ Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs rem
 
 ## Cross-Module Contracts
 
-Consumes only validation, reputation, economics, provenance; serves protocol operations. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-
+Consumes core foundations plus validation, reputation, economics, and provenance; serves protocol operations. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.

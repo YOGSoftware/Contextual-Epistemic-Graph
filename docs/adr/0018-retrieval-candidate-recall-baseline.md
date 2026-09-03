@@ -26,7 +26,8 @@ other core contract changes.
 `Query`, `Candidate`, `Ranking`, and `IndexVersion` are immutable, versioned,
 provenance-bearing records (`RetrievalObject` envelope) carrying identity,
 version, provenance, timestamp, and optional uncertainty. A `Candidate` pins the
-exact graph revision it recalled (node `Id` plus exact `Version`). An
+exact graph revision it recalled (node `Id`, exact `Version`, and source
+provenance) and preserves the node's optional entity `Id`/`Version` pair. An
 `IndexVersion` records which graph revision a derived index was built from and
 how many distinct terms/nodes it covers.
 
@@ -59,8 +60,10 @@ must not share an input's provenance reference (audit boundary).
 Public result constructors enforce their structured envelopes: a `Ranking`
 requires candidates in canonical order (score descending, node value ascending),
 unique candidate/node identities, and an `IndexVersion` naming the same graph
-revision. Nested index and candidate version/provenance envelopes must match the
-ranking activity envelope. A `Candidate` requires a positive recall score and
+revision. It also records graph provenance, the requested candidate limit, and
+the pre-limit match count; `truncated` is derived rather than caller asserted.
+Nested index and candidate version/provenance envelopes must match the ranking
+activity envelope. A `Candidate` requires a positive recall score and
 unique, sorted, normalized lowercase ASCII matched terms. These checks prevent
 manually constructed results from contradicting invariants guaranteed by the
 baseline function.
@@ -98,3 +101,13 @@ trigger the revisit condition for research experiments, but they do not select
 a semantic/graph/citation/hybrid adapter or justify silently changing the
 public baseline. Any production semantic change still requires comparative
 benchmark evidence and an ADR.
+
+## ADR 0021 migration impact
+
+ADR 0021 makes retrieval source and coverage fields explicit so novelty can
+resolve priors without importing graph or losing the upstream trace. Manual
+`Candidate` construction now supplies `node_provenance` and a paired optional
+`entity`/`entity_version`; manual `Ranking` construction supplies
+`graph_provenance`, `candidate_limit`, and `total_matches`. `retrieve` populates
+all fields automatically. This is a pre-release constructor migration with no
+dependency reversal or change to lexical ranking semantics.

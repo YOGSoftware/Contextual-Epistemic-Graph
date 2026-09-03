@@ -26,7 +26,8 @@ Expose commands/queries and immutable results for these objects; carry method/sc
 
 ## Inputs
 
-Versioned values from: retrieval plus the task module.
+Canonical identifiers, versions, errors, and provenance references from core;
+versioned values from retrieval, novelty, and validation task contracts.
 
 ## Outputs
 
@@ -38,7 +39,7 @@ Preserve identity, context, uncertainty, and provenance; never equate confidence
 
 ## Dependencies
 
-Allowed upstream: retrieval plus the task module.
+Allowed upstream: core foundations, retrieval, novelty, validation.
 
 ## Forbidden Dependencies
 
@@ -82,5 +83,6 @@ Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs rem
 
 ## Cross-Module Contracts
 
-Consumes only retrieval plus the task module; serves API and human workflows. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-
+Consumes core foundations plus retrieval, novelty, and validation; serves API
+and human workflows. Contract changes require an impact note before code
+changes. Read docs/MODULE_MAP.md and linked design docs first.

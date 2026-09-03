@@ -15,7 +15,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core import Id, IdKind, MalformedInputError, ResourceLimitError, Version
+from core import (
+    Id,
+    IdKind,
+    MalformedInputError,
+    ProvenanceRef,
+    ResourceLimitError,
+    Version,
+)
 
 from .object import RetrievalObject
 
@@ -29,8 +36,11 @@ MAX_TERM_LENGTH = 256
 class Candidate(RetrievalObject):
     node: Id
     node_version: Version
+    node_provenance: ProvenanceRef
     score: float
     matched_terms: tuple[str, ...]
+    entity: Id | None = None
+    entity_version: Version | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -45,6 +55,22 @@ class Candidate(RetrievalObject):
         if not isinstance(self.node_version, Version):
             raise MalformedInputError(
                 f"Candidate.node_version must be a Version, got {self.node_version!r}"
+            )
+        if not isinstance(self.node_provenance, ProvenanceRef):
+            raise MalformedInputError(
+                "Candidate.node_provenance must be a ProvenanceRef"
+            )
+        if (self.entity is None) != (self.entity_version is None):
+            raise MalformedInputError(
+                "Candidate.entity and entity_version must be supplied together"
+            )
+        if self.entity is not None and not isinstance(self.entity, Id):
+            raise MalformedInputError("Candidate.entity must be an Id or None")
+        if self.entity_version is not None and not isinstance(
+            self.entity_version, Version
+        ):
+            raise MalformedInputError(
+                "Candidate.entity_version must be a Version or None"
             )
         if isinstance(self.score, bool) or not isinstance(self.score, float):
             raise MalformedInputError(

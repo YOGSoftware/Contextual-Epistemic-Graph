@@ -1,0 +1,31 @@
+[project]
+name = "ceg-reputation"
+version = "0.1.0"
+description = "CEG auditable domain reputation histories and conservative estimates"
+requires-python = ">=3.10"
+dependencies = [
+  "ceg-core",
+  "ceg-provenance",
+  "ceg-validation",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [
+  ".",
+  "../core",
+  "../ontology",
+  "../provenance",
+  "../context",
+  "../evidence",
+  "../models",
+  "../graph",
+  "../reasoning",
+  "../reasoning/symbolic",
+  "../reasoning/probabilistic",
+  "../reasoning/argumentation",
+  "../retrieval",
+  "../novelty",
+  "../validation",
+]
+testpaths = ["tests"]
+addopts = "-q"

@@ -26,7 +26,8 @@ Expose commands/queries and immutable results for these objects; carry method/sc
 
 ## Inputs
 
-Versioned values from: context, reasoning, retrieval, ontology.
+Canonical identifiers, versions, errors, and provenance references from core;
+versioned values from context, reasoning, retrieval, and ontology.
 
 ## Outputs
 
@@ -38,7 +39,7 @@ Preserve identity, context, uncertainty, and provenance; never equate confidence
 
 ## Dependencies
 
-Allowed upstream: context, reasoning, retrieval, ontology.
+Allowed upstream: core foundations, context, reasoning, retrieval, ontology.
 
 ## Forbidden Dependencies
 
@@ -82,5 +83,6 @@ Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs rem
 
 ## Cross-Module Contracts
 
-Consumes only context, reasoning, retrieval, ontology; serves validation, AI. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-
+Consumes core foundations plus context, reasoning, retrieval, and ontology;
+serves validation and AI. Contract changes require an impact note before code
+changes. Read docs/MODULE_MAP.md and linked design docs first.

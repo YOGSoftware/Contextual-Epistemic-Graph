@@ -18,7 +18,7 @@ def evaluations():
 
 def test_every_golden_case_matches_public_contract_and_preserves_boundaries():
     results = evaluations()
-    assert len(results) == 50
+    assert len(results) == 53
     assert all(result.correct for result in results)
     assert all(not result.preservation_failures for result in results)
 
@@ -84,3 +84,13 @@ def test_novelty_resource_failure_is_not_epistemic_abstention():
     assert result.observed == "resource_limit"
     assert result.correct
     assert not result.abstained
+
+
+def test_selected_novelty_corpus_preserves_coverage_and_conservative_abstention():
+    results = {item.case_id: item for item in evaluations()}
+    assert results["selected-complete-duplicate"].observed == "duplicate"
+    assert results["selected-complete-duplicate"].recall_at_k == 1.0
+    assert results["selected-truncated-abstention"].observed == "abstain"
+    assert results["selected-truncated-abstention"].recall_at_k == 0.5
+    assert results["selected-empty-abstention"].observed == "abstain"
+    assert results["selected-empty-abstention"].recall_at_k is None

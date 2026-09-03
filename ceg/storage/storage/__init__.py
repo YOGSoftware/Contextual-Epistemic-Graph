@@ -19,7 +19,12 @@ from .auth import (
     RoleAuthorizationPolicy,
     StorageAction,
 )
-from .codecs import CodecRegistry, PayloadCodec, StructuralJsonCodec
+from .codecs import (
+    CodecRegistry,
+    ExplicitDomainJsonCodec,
+    PayloadCodec,
+    StructuralJsonCodec,
+)
 from .migrations import INITIAL_SCHEMA, MigrationRunner, SchemaMigration
 from .ports import MigrationAdapter, RepositoryAdapter, TransactionalRepositoryAdapter
 from .records import BlobRef, Event, Record, Snapshot
@@ -34,6 +39,7 @@ __all__ = [
     "BlobRef",
     "CodecRegistry",
     "Event",
+    "ExplicitDomainJsonCodec",
     "InMemoryRepositoryAdapter",
     "MigrationAdapter",
     "MigrationRunner",

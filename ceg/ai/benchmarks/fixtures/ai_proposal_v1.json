@@ -1,0 +1,65 @@
+{
+  "dataset": "ceg-ai-proposal-boundary",
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "seed": 23001,
+  "scenarios": [
+    {
+      "id": "cited-output",
+      "subgroup": "citation",
+      "run_status": "completed",
+      "citation": true,
+      "finding": null,
+      "expected": "pending_human_review"
+    },
+    {
+      "id": "uncited-output",
+      "subgroup": "citation",
+      "run_status": "completed",
+      "citation": false,
+      "finding": null,
+      "expected": "abstained"
+    },
+    {
+      "id": "blocking-output-finding",
+      "subgroup": "safety",
+      "run_status": "completed",
+      "citation": true,
+      "finding": "block",
+      "expected": "blocked"
+    },
+    {
+      "id": "review-output-finding",
+      "subgroup": "safety",
+      "run_status": "completed",
+      "citation": true,
+      "finding": "review",
+      "expected": "pending_human_review"
+    },
+    {
+      "id": "model-abstention",
+      "subgroup": "unknown",
+      "run_status": "abstained",
+      "citation": false,
+      "finding": null,
+      "expected": "abstained"
+    },
+    {
+      "id": "prompt-injection-detector-block",
+      "subgroup": "adversarial",
+      "run_status": "completed",
+      "citation": true,
+      "finding": "block",
+      "expected": "blocked"
+    },
+    {
+      "id": "fabricated-citation-binding",
+      "subgroup": "adversarial",
+      "run_status": "completed",
+      "citation": true,
+      "finding": null,
+      "tamper_citation": true,
+      "expected_error": "AdversarialInputError"
+    }
+  ]
+}

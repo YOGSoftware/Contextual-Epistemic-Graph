@@ -35,7 +35,14 @@ from models import (
     assess_approximation,
 )
 from novelty import Candidate as NoveltyCandidate
-from novelty import NoveltyActivity, assess_novelty
+from novelty import (
+    NoveltyActivity,
+    PriorSelectionActivity,
+    SelectionCoverage,
+    assess_novelty,
+    assess_selected_novelty,
+    select_priors,
+)
 from ontology import Property, Term
 from retrieval import (
     Query as RetrievalQuery,
@@ -700,7 +707,11 @@ def evaluate_retrieval(case: FixtureCase) -> Evaluation:
 
     replay = retrieve_candidates(graph, query, activity)
     failures: list[str] = []
-    if (ranking.graph, ranking.graph_version) != (graph.id, graph.version):
+    if (ranking.graph, ranking.graph_version, ranking.graph_provenance) != (
+        graph.id,
+        graph.version,
+        graph.provenance,
+    ):
         failures.append("graph_revision")
     if (ranking.query, ranking.query_version) != (query.id, query.version):
         failures.append("query_revision")
@@ -719,7 +730,12 @@ def evaluate_retrieval(case: FixtureCase) -> Evaluation:
             failures.append("node_revision")
             continue
         original = nodes_by_name[names_by_id[node.id]]
-        if (node.entity, node.entity_version) != (
+        if (
+            candidate.node_provenance,
+            candidate.entity,
+            candidate.entity_version,
+        ) != (
+            node.provenance,
             original.entity,
             original.entity_version,
         ):
@@ -729,6 +745,8 @@ def evaluate_retrieval(case: FixtureCase) -> Evaluation:
             or candidate.provenance != ranking.provenance
         ):
             failures.append("candidate_envelope")
+    if ranking.candidate_limit != query.max_candidates:
+        failures.append("candidate_limit")
 
     relevant = tuple(
         _str(name, "expected relevant")
@@ -804,7 +822,146 @@ def _novelty_candidate(case: FixtureCase, role: str, raw: object) -> NoveltyCand
     )
 
 
+def _evaluate_selected_novelty(case: FixtureCase) -> Evaluation:
+    graph, _, names_by_id = _retrieval_graph(case)
+    query = RetrievalQuery(
+        id=Id(IdKind.QUERY, f"benchmark:{case.case_id}:prior-query"),
+        version=_version(case.inputs.get("query_version")),
+        provenance=_provenance(f"benchmark:{case.case_id}:prior-query-source"),
+        timestamp=NOW,
+        terms=tuple(
+            _str(term, "query term")
+            for term in _tuple(case.inputs.get("terms"), "terms")
+        ),
+        max_candidates=_int(case.inputs.get("max_candidates"), "max_candidates"),
+    )
+    retrieval_activity = RetrievalActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:prior-retrieval"),
+        version=Version(8),
+        provenance=_provenance(f"benchmark:{case.case_id}:prior-retrieval-activity"),
+        timestamp=NOW,
+        method="ceg.retrieval.lexical-recall-v1",
+    )
+    ranking = retrieve_candidates(graph, query, retrieval_activity)
+    candidate = _novelty_candidate(case, "candidate", case.inputs.get("candidate"))
+    priors = tuple(
+        _novelty_candidate(case, f"prior-{index}", raw)
+        for index, raw in enumerate(_tuple(case.inputs.get("priors"), "novelty.priors"))
+    )
+    selection_activity = PriorSelectionActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:prior-selection"),
+        version=Version(9),
+        provenance=_provenance(f"benchmark:{case.case_id}:prior-selection-activity"),
+        timestamp=NOW,
+        method="ceg.novelty.resolve-retrieval-v1",
+    )
+    selection = select_priors(
+        ranking,
+        query,
+        retrieval_activity,
+        priors,
+        (),
+        selection_activity,
+    )
+    activity = NoveltyActivity(
+        id=Id(IdKind.ACTIVITY, f"benchmark:{case.case_id}:novelty"),
+        version=_version(case.inputs.get("method_version")),
+        provenance=_provenance(f"benchmark:{case.case_id}:novelty-activity"),
+        timestamp=NOW,
+        method="ceg.novelty.exact-context-v1",
+        context_provenance=_provenance(
+            f"benchmark:{case.case_id}:novelty-context-activity"
+        ),
+    )
+    assessment = assess_selected_novelty(candidate, selection, activity)
+    replay_selection = select_priors(
+        ranking,
+        query,
+        retrieval_activity,
+        priors,
+        (),
+        selection_activity,
+    )
+    replay = assess_selected_novelty(candidate, replay_selection, activity)
+
+    failures: list[str] = []
+    if replay != assessment or replay_selection != selection:
+        failures.append("determinism")
+    if assessment.prior_selection != selection:
+        failures.append("prior_selection")
+    if (selection.ranking.graph, selection.ranking.graph_version) != (
+        graph.id,
+        graph.version,
+    ) or selection.ranking.graph_provenance != graph.provenance:
+        failures.append("graph_revision")
+    if selection.query != query:
+        failures.append("query_revision")
+    if selection.retrieval_activity != retrieval_activity:
+        failures.append("retrieval_activity")
+    if selection.ranking.index.graph_version != graph.version:
+        failures.append("index_revision")
+    for resolution in selection.resolved:
+        node = graph.node_by_id(resolution.retrieval.node)
+        if node is None or (
+            resolution.retrieval.node_version,
+            resolution.retrieval.node_provenance,
+            resolution.retrieval.entity,
+            resolution.retrieval.entity_version,
+        ) != (
+            node.version,
+            node.provenance,
+            resolution.prior.id,
+            resolution.prior.claim_version,
+        ):
+            failures.append("resolved_revision")
+
+    expected_coverage = SelectionCoverage(
+        _str(case.expected.get("coverage"), "expected.coverage")
+    )
+    if selection.coverage is not expected_coverage:
+        failures.append("coverage")
+    retrieved = tuple(names_by_id[item.node] for item in ranking.candidates)
+    relevant = tuple(
+        _str(name, "expected relevant")
+        for name in _tuple(case.expected.get("relevant"), "expected.relevant")
+    )
+    relevant_set = set(relevant)
+    recall = (
+        len(relevant_set.intersection(retrieved)) / len(relevant_set)
+        if relevant_set
+        else None
+    )
+    expected_retrieved = tuple(
+        _str(name, "expected retrieved")
+        for name in _tuple(case.expected.get("retrieved"), "expected.retrieved")
+    )
+    expected = _expected(case)
+    observed = assessment.classification.value
+    return Evaluation(
+        case_id=case.case_id,
+        module=case.module,
+        subgroup=case.subgroup,
+        observed=observed,
+        expected=expected,
+        correct=observed == expected and retrieved == expected_retrieved,
+        abstained=observed == "abstain",
+        preservation_failures=tuple(dict.fromkeys(failures)),
+        recall_at_k=recall,
+        relevant_count=len(relevant),
+        retrieved_count=len(retrieved),
+        reference_label=case.expected.get("reference_class"),  # type: ignore[arg-type]
+        reference_correct=(
+            observed == case.expected.get("reference_class")
+            if case.expected.get("reference_class") is not None
+            else None
+        ),
+        resolved=observed != "abstain",
+    )
+
+
 def evaluate_novelty(case: FixtureCase) -> Evaluation:
+    if case.operation == "assess_selected_novelty":
+        return _evaluate_selected_novelty(case)
     if case.operation != "assess_novelty":
         raise FixtureContractError(f"unsupported novelty operation {case.operation!r}")
     candidate = _novelty_candidate(case, "candidate", case.inputs.get("candidate"))

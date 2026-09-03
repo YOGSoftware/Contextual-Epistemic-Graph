@@ -1,5 +1,15 @@
 # Novelty Cross-Module Trace Contract Follow-up
 
+## Resolution status
+
+**COMPLETE (2026-08-28).** ADR 0021 records the ownership and migration. The
+retrieval boundary now exposes exact source/entity revisions and coverage;
+novelty owns lossless selection/resolution values and conservative selected
+assessment; storage supplies an explicit safe durable codec; validation walks
+nested selection provenance; unit, integration, durable-restart, and versioned
+corpus regressions are implemented. The original problem/root-cause text below
+is retained as the repair record.
+
 ## Problem
 
 The bounded exact/context classifier works through its public contract, but the
@@ -84,3 +94,16 @@ prior was selected and resolved; missing or incomplete coverage remains
 explicit abstention; no forbidden dependency or semantic collapse is added;
 the ADR, migration notes, fixtures, reports, and full repository gate are
 current and green.
+
+## Completion evidence
+
+- `ceg/novelty/tests/test_selection.py`: complete/empty/truncated selection,
+  missing/stale/conflicting mappings, reasoning retention, determinism, forged
+  coverage, and provenance separation.
+- `tests/integration/test_novelty_prior_selection.py`: exact retrieval-to-
+  novelty trace plus `ExplicitDomainJsonCodec` SQLite restart round trip and
+  missing-codec failure.
+- `benchmarks/fixtures/novelty_classification_v1.json` v1.1.0: three combined
+  coverage cases with Recall@k and conservative abstention.
+- `docs/adr/0021-version-pinned-prior-selection-trace.md`: accepted contract,
+  alternatives, migration, and revisit conditions.

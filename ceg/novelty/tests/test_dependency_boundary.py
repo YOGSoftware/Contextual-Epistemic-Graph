@@ -9,8 +9,14 @@ from novelty import (
     NoveltyActivity,
     NoveltyAssessment,
     NoveltyAssessmentRepository,
+    PriorSelection,
+    PriorSelectionActivity,
+    ResolvedPrior,
+    SelectionCoverage,
     assess_novelty,
+    assess_selected_novelty,
     compare,
+    select_priors,
 )
 
 
@@ -19,11 +25,23 @@ def test_public_contract_exports_owned_records_commands_and_port():
     assert Comparison.__module__ == "novelty.comparison"
     assert NoveltyActivity.__module__ == "novelty.classify"
     assert NoveltyAssessment.__module__ == "novelty.classify"
-    assert callable(compare) and callable(assess_novelty)
+    assert PriorSelection.__module__ == "novelty.selection"
+    assert PriorSelectionActivity.__module__ == "novelty.selection"
+    assert ResolvedPrior.__module__ == "novelty.selection"
+    assert SelectionCoverage.__module__ == "novelty.selection"
+    assert all(
+        callable(command)
+        for command in (
+            compare,
+            assess_novelty,
+            select_priors,
+            assess_selected_novelty,
+        )
+    )
     assert NoveltyAssessmentRepository.__module__ == "novelty.port"
 
 
-def test_production_imports_only_core_context_and_siblings():
+def test_production_imports_only_declared_upstreams_and_siblings():
     package = Path(__file__).parents[1] / "novelty"
     forbidden = {
         "ai",

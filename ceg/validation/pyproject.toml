@@ -1,0 +1,32 @@
+[project]
+name = "ceg-validation"
+version = "0.1.0"
+description = "CEG auditable human submission, review, outcome, and appeal workflow"
+requires-python = ">=3.10"
+dependencies = [
+  "ceg-core",
+  "ceg-novelty",
+  "ceg-evidence",
+  "ceg-provenance",
+  "ceg-reasoning",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [
+  ".",
+  "../core",
+  "../ontology",
+  "../provenance",
+  "../context",
+  "../evidence",
+  "../models",
+  "../graph",
+  "../reasoning",
+  "../reasoning/symbolic",
+  "../reasoning/probabilistic",
+  "../reasoning/argumentation",
+  "../retrieval",
+  "../novelty",
+]
+testpaths = ["tests"]
+addopts = "-q"

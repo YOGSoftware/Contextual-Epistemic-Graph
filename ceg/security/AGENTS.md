@@ -26,7 +26,7 @@ Expose commands/queries and immutable results for these objects; carry method/sc
 
 ## Inputs
 
-Versioned values from: none as a cross-cutting constraint.
+Versioned values from: canonical core values only; no feature module.
 
 ## Outputs
 
@@ -38,7 +38,8 @@ Preserve identity, context, uncertainty, and provenance; never equate confidence
 
 ## Dependencies
 
-Allowed upstream: none as a cross-cutting constraint.
+Allowed upstream: core values only. Security remains a cross-cutting
+constraint and imports no constrained feature module.
 
 ## Forbidden Dependencies
 
@@ -82,5 +83,6 @@ Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs rem
 
 ## Cross-Module Contracts
 
-Consumes only none as a cross-cutting constraint; serves all modules. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-
+Consumes only canonical core values and no feature module; serves all modules.
+Contract changes require an impact note before code changes. Read
+docs/MODULE_MAP.md and linked design docs first.

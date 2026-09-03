@@ -15,7 +15,8 @@ Cross-module contract changes begin with a conflict note and impact review. New 
 ## Implemented module verification
 
 Run the current `core`, `ontology`, `provenance`, `context`, `evidence`,
-`models`, `graph`, `storage`, `reasoning`, `retrieval`, and `novelty` unit,
+`models`, `graph`, `storage`, `reasoning`, `retrieval`, `novelty`, `validation`,
+`reputation`, `ai`, `api`, `security`, `economics`, and `governance` unit,
 cross-module integration,
 type, lint, and format gates from the repository root with:
 
@@ -24,8 +25,9 @@ sh scripts/verify_core_ontology.sh
 ```
 
 The runner uses each module's existing local virtual environment (`models`,
-`graph`, `storage`, `reasoning`, `retrieval`, and `novelty` reuse the compatible
-`context` environment), runs the eleven-module integration contract plus
+`graph`, `storage`, `reasoning`, `retrieval`, `novelty`, `validation`,
+`reputation`, `ai`, `api`, `security`, `economics`, and `governance` reuse the
+compatible `context` environment), runs the eighteen-module integration contract plus
 checksum/schema/golden benchmark
 smoke tests, and writes mypy caches under `/tmp`; it does not install
 dependencies, execute the full repeated benchmark, or invoke unfinished
@@ -37,3 +39,36 @@ separately from retrieval recall quality.
 Novelty's abstaining exact/context baseline, selective accuracy, coverage, and
 semantic limitations are documented in `ceg/novelty/BENCHMARK_REPORT.md`;
 epistemic abstention is reported separately from typed software failure.
+Retrieval-derived novelty priors must use ADR 0021's `select_priors` and
+`assess_selected_novelty` contract; manual conversion that drops ranking,
+coverage, source provenance, or reasoning envelopes is prohibited. Durable
+applications register every nested type explicitly with the storage-owned
+`ExplicitDomainJsonCodec` and retain the codec name/version while history uses
+it.
+Validation's conservative procedural workflow, conflict/disagreement cases,
+calibration wiring, and limitations are documented in
+`ceg/validation/BENCHMARK_REPORT.md`; procedural outcomes are never truth labels.
+Reputation's domain-local procedural history and mandatory reliability
+abstention without independently resolved outcomes are documented in
+`ceg/reputation/BENCHMARK_REPORT.md`; procedural alignment is never predictive
+accuracy.
+AI's citation-gated proposal boundary, explicit abstention/blocking behavior,
+and safety limitations are documented in `ceg/ai/BENCHMARK_REPORT.md`;
+retrieval reachability is never citation entailment, and machine output always
+requires an independent human workflow.
+API's transport-neutral DTO, authenticated cursor, authorization, mutation, and
+asynchronous-operation contracts are documented in `ceg/api/BENCHMARK_REPORT.md`;
+the structural benchmark establishes boundary conformance, not semantic
+accuracy or transport performance.
+Security's cross-cutting exact-revision threat/control contract, explicit
+abstention, least-privilege transitions, and replay defenses are documented in
+`ceg/security/BENCHMARK_REPORT.md`; linked evidence never establishes control
+effectiveness.
+Economics' exact validated-contribution boundary and explicit no-transfer
+control are documented in `ceg/economics/BENCHMARK_REPORT.md`; procedural
+outcomes, confidence, consensus, credentials, reputation, and wealth never
+establish truth, social value, or reward entitlement.
+Governance's manual-ratification proposal, ballot, decision, policy, and appeal
+route boundary is documented in `ceg/governance/BENCHMARK_REPORT.md`; no vote,
+credential, reputation, or wealth input automatically establishes truth,
+adoption, protocol mutation, or treasury execution.

@@ -46,11 +46,12 @@ def node_record(
     label: str | None = None,
     entity: Id | None = None,
     entity_version: Version | None = None,
+    provenance: ProvenanceRef | None = None,
 ) -> Node:
     return Node(
         id=node_id(value),
         version=version or Version(1),
-        provenance=prov(f"node-{value}"),
+        provenance=provenance or prov(f"node-{value}"),
         label=label or value,
         entity=entity,
         entity_version=entity_version,

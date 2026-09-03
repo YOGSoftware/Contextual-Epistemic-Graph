@@ -26,7 +26,8 @@ Expose commands/queries and immutable results for these objects; carry method/sc
 
 ## Inputs
 
-Versioned values from: graph, context, evidence, models, provenance.
+Canonical identifiers, versions, errors, and provenance references from core;
+versioned values from graph, context, evidence, models, and provenance.
 
 ## Outputs
 
@@ -38,7 +39,8 @@ Preserve identity, context, uncertainty, and provenance; never equate confidence
 
 ## Dependencies
 
-Allowed upstream: graph, context, evidence, models, provenance.
+Allowed upstream: core foundations, graph, context, evidence, models,
+provenance.
 
 ## Forbidden Dependencies
 
@@ -82,5 +84,6 @@ Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs rem
 
 ## Cross-Module Contracts
 
-Consumes only graph, context, evidence, models, provenance; serves novelty, validation. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-
+Consumes core foundations plus graph, context, evidence, models, and
+provenance; serves novelty and validation. Contract changes require an impact
+note before code changes. Read docs/MODULE_MAP.md and linked design docs first.

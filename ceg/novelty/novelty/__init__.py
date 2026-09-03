@@ -1,9 +1,9 @@
 """CEG novelty module.
 
 Owns multi-stage comparison and abstaining novelty classification of proposed
-claims against prior claims. Consumes only core (stable identifiers, versions,
-provenance refs, typed failures) and context (scoping comparison); its
-auditable, versioned results are consumed by validation and AI. See
+claims against prior claims. Consumes core/context plus immutable retrieval and
+reasoning results through the ADR 0021 version-pinned prior-selection contract;
+its auditable, versioned results are consumed by validation and AI. See
 ceg/novelty/AGENTS.md and docs/MODULE_MAP.md.
 
 Domain objects: Candidate, Comparison, NoveltyClass, NoveltyAssessment.
@@ -21,10 +21,18 @@ from .classify import (
     NoveltyAssessment,
     NoveltyClass,
     assess_novelty,
+    assess_selected_novelty,
 )
 from .comparison import Comparison, ComparisonRelation, compare
 from .object import NoveltyObject
 from .port import NoveltyAssessmentRepository
+from .selection import (
+    PriorSelection,
+    PriorSelectionActivity,
+    ResolvedPrior,
+    SelectionCoverage,
+    select_priors,
+)
 from .uncertainty import Uncertainty
 
 __all__ = [
@@ -36,7 +44,13 @@ __all__ = [
     "NoveltyAssessmentRepository",
     "NoveltyClass",
     "NoveltyObject",
+    "PriorSelection",
+    "PriorSelectionActivity",
+    "ResolvedPrior",
+    "SelectionCoverage",
     "Uncertainty",
     "assess_novelty",
+    "assess_selected_novelty",
     "compare",
+    "select_priors",
 ]

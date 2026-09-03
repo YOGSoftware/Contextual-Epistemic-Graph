@@ -1,0 +1,32 @@
+[project]
+name = "ceg-ai"
+version = "0.1.0"
+description = "CEG auditable citation-gated AI proposals for human review"
+requires-python = ">=3.10"
+dependencies = [
+  "ceg-core",
+  "ceg-retrieval",
+  "ceg-novelty",
+  "ceg-validation",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [
+  ".",
+  "../core",
+  "../ontology",
+  "../provenance",
+  "../context",
+  "../evidence",
+  "../models",
+  "../graph",
+  "../reasoning",
+  "../reasoning/symbolic",
+  "../reasoning/probabilistic",
+  "../reasoning/argumentation",
+  "../retrieval",
+  "../novelty",
+  "../validation",
+]
+testpaths = ["tests"]
+addopts = "-q"

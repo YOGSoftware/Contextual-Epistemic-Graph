@@ -2,8 +2,8 @@
 
 ## Status
 
-**COMPLETE for the bounded abstaining exact/context baseline; PARTIAL for the
-declared retrieval/reasoning integration.** See `FIX_REPORT.md`.
+**COMPLETE / READY for the bounded abstaining exact/context baseline and the
+ADR 0021 version-pinned retrieval/reasoning prior-selection boundary.**
 
 ## Implemented
 
@@ -11,6 +11,11 @@ declared retrieval/reasoning integration.** See `FIX_REPORT.md`.
   `NoveltyAssessment` records with canonical IDs, exact versions, provenance,
   timezone-aware timestamps, and optional uncertainty.
 - Deterministic `compare` and `assess_novelty` commands.
+- Lossless `PriorSelectionActivity`, `ResolvedPrior`, `SelectionCoverage`, and
+  `PriorSelection` values plus `select_priors` and
+  `assess_selected_novelty` commands. Complete ranking/query/index/graph/node,
+  claim/context, retrieval/resolution, and optional reasoning envelopes remain
+  inspectable in the final assessment.
 - Exact normalized identity, candidate-context refinement, context mismatch,
   and explicit abstention for unsupported or ambiguous semantics.
 - Complete embedded context-comparison results, preserving both context
@@ -40,6 +45,8 @@ declared retrieval/reasoning integration.** See `FIX_REPORT.md`.
 - `Candidate`
 - `Comparison`, `ComparisonRelation`, `compare`
 - `NoveltyActivity`, `NoveltyAssessment`, `NoveltyClass`, `assess_novelty`
+- `PriorSelectionActivity`, `ResolvedPrior`, `SelectionCoverage`,
+  `PriorSelection`, `select_priors`, `assess_selected_novelty`
 - `NoveltyObject`, `Uncertainty`
 - `NoveltyAssessmentRepository`
 
@@ -64,18 +71,11 @@ declared retrieval/reasoning integration.** See `FIX_REPORT.md`.
 
 ## Dependency Assumptions
 
-The production baseline imports only canonical `core` and the allowed
-ontology-backed `context` contract. It has no downstream, storage, economics,
-governance, API, research, notebook, simulation, or benchmark dependency.
-
-Reasoning/retrieval integration is deliberately not guessed: reasoning does not
-currently synthesize a novelty relation, while retrieval rankings pin node
-revisions but require graph resolution to recover exact claim revisions. The
-root integration test demonstrates explicit caller-side graph/retrieval
-resolution into versioned novelty candidates without adding a forbidden graph
-dependency. Audit found that this manual conversion does not retain the
-ranking/query/index/retrieval-activity trace in `NoveltyAssessment`; the
-substantial adapter contract is documented in `FIX_REPORT.md`.
+Production imports canonical `core`/`context` plus the allowed immutable
+`retrieval` and `reasoning` contracts. It does not import graph or storage and
+has no downstream, economics, governance, API, research, notebook, simulation,
+or benchmark dependency. Reasoning payloads are retained in full and never
+collapsed into a generic novelty score.
 
 ## Tests Added
 
@@ -87,6 +87,10 @@ substantial adapter contract is documented in `FIX_REPORT.md`.
 - Aggregate abstention, conflicting signals, ordered revisions, malformed
   arguments, replay/duplicate/stale-version attacks, resource exhaustion, and
   the regression that the baseline never emits unsupported novelty.
+- Complete/empty/truncated selections, missing/stale/conflicting entity
+  mappings, reasoning preservation, deterministic replay, forged coverage,
+  provenance reuse, durable codec restart compatibility, and missing-codec
+  failure.
 - AST dependency guard, shared golden benchmark tests, and a retrieval ->
   graph entity -> ontology-backed context -> novelty -> storage round trip.
 
@@ -96,7 +100,7 @@ substantial adapter contract is documented in `FIX_REPORT.md`.
 cd ceg/novelty
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../core:../ontology:../context:. \
   ../context/.venv/bin/python -m pytest -p no:cacheprovider
-MYPYPATH=../core:../ontology:../context ../context/.venv/bin/python -m mypy \
+MYPYPATH=../core:../ontology:../context:../graph:../retrieval:../reasoning:../reasoning/symbolic:../reasoning/probabilistic:../reasoning/argumentation ../context/.venv/bin/python -m mypy \
   --cache-dir=/tmp/ceg-novelty-mypy novelty tests
 ../context/.venv/bin/python -m ruff check --no-cache novelty tests
 ../context/.venv/bin/python -m ruff format --check --no-cache novelty tests
@@ -107,26 +111,23 @@ sh scripts/verify_core_ontology.sh
 
 ## Verification Results
 
-- Novelty unit/contract suite: **67 passed**.
-- Shared corpus: **10/10** novelty outcomes, zero preservation failures;
-  coverage **4/9**, abstention **5/9**, selective accuracy **1.0**, zero false
+- Novelty unit/contract suite: **82 passed**.
+- Shared corpus: **13/13** novelty outcomes, zero preservation failures;
+  coverage **5/12**, abstention **7/12**, selective accuracy **1.0**, zero false
   `NOVEL_CLAIM` emissions.
-- Fixed-seed benchmark: median **143.090 ms per 500 cases** (95% bootstrap
-  interval 142.855-143.211 ms), 3,494.3 cases/s, 128,642 peak traced bytes.
-- Mypy: **Success: no issues found in 13 source files** (one informational
+- Fixed-seed benchmark: median **156.196 ms per 500 cases** (95% bootstrap
+  interval 153.716-163.059 ms), 3,201.1 cases/s, 125,548 peak traced bytes.
+- Mypy: **Success: no issues found in 15 source files** (one informational
   unchecked-body note, no error); Ruff lint and format: **passed**.
-- Full eleven-module repository gate: **769 passed**, including eight
-  integration tests and eleven shared benchmark tests.
+- Full twelve-module repository gate: **837 passed**, including twelve
+  integration tests and twelve shared benchmark tests.
 
 ## Known Limitations
 
 - The exact baseline cannot identify paraphrase, lemma, contradiction,
   approximation, or a genuinely novel claim; it abstains.
-- The ten-case corpus is curated structural evidence, not population quality.
-- Retrieval-to-claim resolution remains caller-side because the retrieval
-  ranking does not carry the graph node's entity revision and novelty may not
-  import graph. The ranking/query/index/retrieval provenance is therefore not
-  yet retained by a novelty assessment; see `FIX_REPORT.md`.
+- The thirteen-case corpus is curated structural evidence, not population
+  quality; only three cases exercise combined retrieval selection.
 - The repository port has no concrete adapter here; storage owns adapters.
 
 ## Deferred Work
@@ -136,11 +137,12 @@ proposing a new method, threshold, aggregation rule, or dependency contract.
 
 ## Contract Changes
 
-The audit makes one pre-release novelty-local correction:
+The audit makes two pre-release corrections:
 `NoveltyActivity.context_provenance` is now required. Callers must supply a
 resolvable anchor distinct from the outer activity and inputs. No shared or
-upstream production contract changed. ADR 0019 records the correction; ADR
-0017 is extended only for external benchmark tooling.
+upstream production contract changed. ADR 0021 additionally migrates
+retrieval-derived callers from manual claim conversion to `select_priors` and
+`assess_selected_novelty`; explicit-prior callers remain compatible.
 
 ## Security Notes
 
@@ -148,15 +150,16 @@ External text is non-blank, bounded, and rejects Unicode control/format
 characters. Prior counts are bounded before pairwise work. Duplicate/replayed
 revisions and ambiguous multi-revision inputs are typed adversarial failures.
 Activities cannot reuse input provenance; nested context comparison uses a
-separate caller-supplied, resolvable provenance anchor.
+separate caller-supplied, resolvable provenance anchor. Missing/stale/ambiguous
+claim resolution is typed, and truncation conservatively forces abstention.
 
 ## Definition-of-Done Audit
 
 - Owned public behavior: **PASS** — public frozen records and commands.
-- Tests/benchmark gates: **PASS** — 67 module tests, 10/10 novelty benchmark
+- Tests/benchmark gates: **PASS** — 82 module tests, 13/13 novelty benchmark
   cases, and the 769-test repository gate.
 - Provenance/failures visible: **PASS** — exact revision/provenance invariants
   and typed failure/abstention tests.
 - Docs/ADR current: **PASS** — ADRs 0017/0019 and benchmark report.
-- Dependency/scope: **PARTIAL** — AST guard passes and no forbidden dependency
-  exists, but the declared retrieval/reasoning input trace is not yet lossless.
+- Dependency/scope: **PASS** — AST guard passes; declared retrieval/reasoning
+  inputs are lossless without graph/storage or downstream imports.

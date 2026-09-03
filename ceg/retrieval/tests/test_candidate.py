@@ -21,6 +21,7 @@ def base_candidate(**kw):
         "provenance": prov("cand-c1"),
         "node": node_id("n1"),
         "node_version": Version(1),
+        "node_provenance": prov("node-n1"),
         "score": 0.5,
         "matched_terms": ("lion",),
     }
@@ -33,6 +34,7 @@ class TestCandidateConstruction:
         c = base_candidate()
         assert c.node == node_id("n1")
         assert c.node_version == Version(1)
+        assert c.node_provenance == prov("node-n1")
         assert c.score == 0.5
         assert c.matched_terms == ("lion",)
 
@@ -57,6 +59,16 @@ class TestCandidateMalformed:
     def test_non_version_node_version_rejected(self):
         with pytest.raises(MalformedInputError):
             base_candidate(node_version=3)
+
+    def test_non_provenance_node_provenance_rejected(self):
+        with pytest.raises(MalformedInputError):
+            base_candidate(node_provenance="node-source")
+
+    def test_entity_identity_and_version_must_be_paired(self):
+        with pytest.raises(MalformedInputError, match="supplied together"):
+            base_candidate(entity=Id(IdKind.CLAIM, "claim"))
+        with pytest.raises(MalformedInputError, match="supplied together"):
+            base_candidate(entity_version=Version(1))
 
     def test_score_out_of_range_rejected(self):
         with pytest.raises(MalformedInputError):

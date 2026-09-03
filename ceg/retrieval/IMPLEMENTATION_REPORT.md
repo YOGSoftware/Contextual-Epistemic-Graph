@@ -22,15 +22,17 @@ reproducible performance measurements, and boundary-preservation regressions.
 - `Query` — typed candidate-retrieval query (lexical `terms` + bounded
   `max_candidates`); QUERY-kind Id; distinct from the graph module's traversal
   `Query`.
-- `Candidate` — recalled graph node pinned to its exact revision (node `Id` +
-  `Version`), with a recall match `score` (fraction of query terms matched) and
+- `Candidate` — recalled graph node pinned to its exact revision and source
+  provenance, plus its paired optional entity `Id`/`Version`, with a recall
+  match `score` (fraction of query terms matched) and
   unique, canonically sorted normalized `matched_terms`; CANDIDATE-kind Id. A
   recalled candidate has a positive score; the score is never a truth verdict.
 - `IndexVersion` — the derived, reproducible, non-canonical index a recall ran
   over (graph revision + term/node counts), content-addressed over its
   term->node mapping; INDEX_VERSION-kind Id.
-- `Ranking` — the ordered result (query/query-version, graph/graph-version,
-  `IndexVersion`, ordered `Candidate` records, activity Id + method); RANKING-kind
+- `Ranking` — the ordered result (query/query-version, graph/graph-version and
+  provenance, `IndexVersion`, ordered `Candidate` records, requested candidate
+  limit, pre-limit total matches, activity Id + method); RANKING-kind
   Id. Candidates are canonically ordered by score descending, then node Id value
   ascending, and nested index/candidate version and provenance envelopes must
   match the ranking activity envelope.
@@ -79,13 +81,14 @@ Exported from `retrieval` (`__init__.py` `__all__`):
 - `Uncertainty(reason)`.
 - `Query(id, version, provenance, *, terms, max_candidates, timestamp=None,
   uncertainty=None)`.
-- `Candidate(id, version, provenance, *, node, node_version, score,
-  matched_terms, timestamp=None, uncertainty=None)`.
+- `Candidate(id, version, provenance, *, node, node_version, node_provenance,
+  score, matched_terms, entity=None, entity_version=None, timestamp=None,
+  uncertainty=None)`.
 - `IndexVersion(id, version, provenance, *, graph, graph_version, term_count,
   node_count, timestamp=None, uncertainty=None)`.
 - `Ranking(id, version, provenance, *, query, query_version, graph,
-  graph_version, index, candidates, activity, method, timestamp=None,
-  uncertainty=None)`.
+  graph_version, graph_provenance, index, candidates, candidate_limit,
+  total_matches, activity, method, timestamp=None, uncertainty=None)`.
 - `RetrievalActivity(id, version, provenance, *, method, timestamp=None,
   uncertainty=None)`.
 - `retrieve(graph: Graph, query: Query, activity: RetrievalActivity)
@@ -145,10 +148,12 @@ version, provenance, timestamp, and optional uncertainty.
   integration test) but the baseline itself does not require it. The core
   IdKind extension is the only cross-module contract change and is recorded in
   ADR 0018.
-- Results are consumed by novelty and AI. Novelty is implemented; its lossless
-  ranking-to-prior trace remains documented in `ceg/novelty/FIX_REPORT.md`. AI
-  is unfinished. The upstream graph-to-retrieval boundary and storage record
-  round trip are covered by the eleven-module repository integration suite.
+- Results are consumed by novelty and AI. ADR 0021's novelty selection consumes
+  the exact node/entity/source and coverage fields without importing graph.
+  ADR 0023's AI proposal boundary consumes the exact ranking and cited
+  candidates without treating reachability as entailment. The upstream
+  graph-to-retrieval boundary, durable selection-trace round trip, and AI
+  citation boundary are covered by repository integration tests.
 - Verification reuses the `context` module venv (which has pytest/mypy/ruff and
   resolves `core`/`ontology`/`graph` on `pythonpath`), following the
   `graph`-module precedent in `scripts/verify_core_ontology.sh`.
@@ -194,7 +199,7 @@ retrieval gate.
 
 ## Verification Results
 
-- `pytest`: **89 passed** (unit, invariant, edge, failure/adversarial,
+- `pytest`: **95 passed** (unit, invariant, edge, failure/adversarial,
   dependency-boundary, core/graph/ontology-integration, normalization edge
   cases).
 - `mypy`: **Success: no issues found in 16 source files**.
@@ -206,8 +211,8 @@ retrieval gate.
   recall **4/7**.
 - Fixed-seed performance: median **119.258 ms per 500 cases** (95% bootstrap
   interval 119.045-119.345 ms), 4,192.6 cases/s, 306,659 peak traced bytes.
-- Eleven-module repository gate: **769 passed**, including eight integration
-  tests and eleven shared benchmark-contract tests.
+- Twelve-module repository gate: **837 passed**, including twelve integration
+  tests and twelve shared benchmark-contract tests.
 
 ## Known Limitations
 
@@ -230,8 +235,9 @@ retrieval gate.
 - Representative external relevance judgments and comparative experiments for
   morphology-aware, semantic, graph, citation, or hybrid adapters. The current
   benchmark opens that research question but does not select an implementation.
-- Lossless ranking/query/index-to-novelty prior trace and AI integration remain
-  deferred; the novelty follow-up records the required cross-module contract.
+- Broader task-specific retrieval adapters remain deferred. ADR 0021 implements
+  the lossless novelty prior trace, and ADR 0023 implements the bounded AI
+  citation/reachability consumer without changing lexical recall semantics.
 - Control-character rejection for external text; naive-timestamp rejection.
 
 ## Contract Changes
@@ -266,8 +272,8 @@ Per `ceg/retrieval/AGENTS.md` Definition of Done:
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Owned behavior works through public contracts | PASS | All domain objects exported via `__init__.py` `__all__`; `retrieve` returns `Ranking`; 89 tests pass |
-| Tests pass | PASS | 89 module tests plus a root graph/retrieval/storage integration regression; type/lint/format gates pass |
+| Owned behavior works through public contracts | PASS | All domain objects exported via `__init__.py` `__all__`; `retrieve` returns `Ranking`; 95 tests pass |
+| Tests pass | PASS | 95 module tests plus root graph/retrieval/storage, novelty-selection, and AI integration regressions; type/lint/format gates pass |
 | Benchmark gates pass | PASS | `ceg-retrieval-recall` v1.0.0: 9 cases, 7 judged queries, Recall@k/error/subgroup analysis, typed resource failure, runtime CI, resource cost, and fixed seed |
 | Provenance/failures are visible | PASS | `RetrievalObject` requires `ProvenanceRef` (`MissingProvenanceError`); typed failures `MalformedInputError`/`ResourceLimitError`; `Uncertainty` on abstention; activities carry method/version/provenance/time |
 | docs/ADR are current | PASS | ADR 0018 records retrieval semantics and the core IdKind extension |

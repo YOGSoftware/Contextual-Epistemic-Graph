@@ -30,11 +30,19 @@ flowchart TD
   ontology --> storage
   validation --> economics
   reputation --> economics
+  provenance --> economics
+  core --> economics
   economics --> governance
+  validation --> governance
+  reputation --> governance
+  provenance --> governance
+  core --> governance
   security -. constrains .-> ai
   security -. constrains .-> validation
   security -. constrains .-> economics
-  api --> core
+  security -. constrains .-> governance
+  core --> api
+  core --> security
 ```
 
 `storage` implements ports owned by domain modules; `api` adapts external messages to application contracts. Security is a cross-cutting constraint, not a dependency sink.
@@ -47,17 +55,17 @@ flowchart TD
 | Applicability | contextual modeling | `context` | context, dimension, compatibility | core, ontology | reasoning, novelty | CEG / context |
 | Evidential artifacts | provenance, source dependence | `evidence` | observation, evidence, assessment | core, ontology, provenance | reasoning, validation | Validation / evidence |
 | Theories | model comparison | `models` | model, assumption, validity domain | core, ontology, context | reasoning | CEG, Math |
-| Derivation/belief/argument | AGM, Dung, PGM, PSL | `reasoning/*` | inference, belief state, argument | graph, context, evidence, models | novelty, validation | Math / calibration |
-| Novelty | IR + entailment research | `novelty` | candidate comparison, class | reasoning, retrieval | validation, AI | Examples / novelty |
-| Human review | peer review, peer prediction | `validation` | submission, review, outcome | novelty, evidence, provenance | reputation, economics | Validation / validation |
-| Reliability | calibration/source reliability | `reputation` | domain profile, event | validation | economics, governance | Reputation |
+| Derivation/belief/argument | AGM, Dung, PGM, PSL | `reasoning/*` | inference, belief state, argument | core, graph, context, evidence, models, provenance | novelty, validation | Math / calibration |
+| Novelty | IR + entailment research | `novelty` | candidate comparison, class | core, ontology, context, reasoning, retrieval | validation, AI | Examples / novelty |
+| Human review | peer review, peer prediction | `validation` | submission, review, outcome | core, novelty, evidence, provenance, reasoning | reputation, economics, governance | Validation / validation |
+| Reliability | calibration/source reliability | `reputation` | domain profile, event | core, provenance, validation | economics, governance | Reputation |
 | Lineage | PROV-O | `provenance` | entity, activity, agent links | core | evidence, validation | Knowledge Graph |
-| Candidate discovery | IR | `retrieval` | query, candidate, score | graph, ontology | novelty, AI | AI Architecture |
-| Machine assistance | RAG/secure tool use | `ai` | proposal, citation trace | retrieval and task modules | API | AI, Security |
-| Persistence | ports/adapters | `storage` | records, events, blobs | domain ports | API | Database |
-| External contracts | HTTP/API practice | `api` | DTO, cursor, error | application services | clients | API |
-| Incentives | mechanism design | `economics` | contribution, reward proposal | validated outputs | governance | Economics, KnowledgeFi |
-| Protocol decisions | governance research | `governance` | proposal, decision, appeal | economics, validation | protocol | Governance |
-| Threat controls | security engineering | `security` | threat, control, audit | none | all | Security |
+| Candidate discovery | IR | `retrieval` | query, candidate, score | core, ontology, graph | novelty, AI | AI Architecture |
+| Machine assistance | RAG/secure tool use | `ai` | proposal, citation trace | core, retrieval, novelty, validation | API, human workflows | AI, Security |
+| Persistence | ports/adapters | `storage` | records, events, blobs | core, domain ports | API, applications | Database |
+| External contracts | HTTP/API practice | `api` | DTO, cursor, error | core; application-service contracts | clients | API |
+| Incentives | mechanism design | `economics` | contribution event, mechanism spec, reward proposal, simulation result | core, provenance, validation, reputation | governance, KnowledgeFi research | Economics, KnowledgeFi |
+| Protocol decisions | governance research | `governance` | proposal, decision, vote, appeal route, policy version | core, provenance, validation, reputation, economics | protocol operations | Governance / governance |
+| Threat controls | security engineering | `security` | threat, control, audit | core values; no feature module | all | Security |
 
 Dependency rule: epistemic modules never import economics or governance. AI outputs are proposals carrying sources and model provenance. Benchmarks are external contracts, not production dependencies.

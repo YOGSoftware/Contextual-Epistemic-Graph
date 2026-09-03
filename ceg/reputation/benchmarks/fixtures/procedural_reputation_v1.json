@@ -1,0 +1,60 @@
+{
+  "dataset": "ceg-reputation-procedural-history",
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "seed": 22001,
+  "description": "Synthetic structural cases for a conservative procedural reputation boundary; no row is a truth label.",
+  "scenarios": [
+    {
+      "id": "unanimous-support",
+      "subgroup": "resolved-procedure",
+      "verdicts": ["supports", "supports"],
+      "review_index": 0,
+      "expected_signal": "procedurally_aligned"
+    },
+    {
+      "id": "unanimous-reject",
+      "subgroup": "resolved-procedure",
+      "verdicts": ["rejects", "rejects"],
+      "review_index": 1,
+      "expected_signal": "procedurally_aligned"
+    },
+    {
+      "id": "panel-disagreement",
+      "subgroup": "noisy",
+      "verdicts": ["supports", "rejects"],
+      "review_index": 0,
+      "expected_signal": "unresolved"
+    },
+    {
+      "id": "justified-abstention",
+      "subgroup": "abstaining",
+      "verdicts": ["abstain", "abstain"],
+      "review_index": 0,
+      "expected_signal": "justified_abstention"
+    },
+    {
+      "id": "sparse-history",
+      "subgroup": "sparse",
+      "verdicts": ["supports"],
+      "review_index": 0,
+      "expected_signal": "unresolved"
+    },
+    {
+      "id": "coordinated-unanimity",
+      "subgroup": "coordinated",
+      "verdicts": ["supports", "supports"],
+      "review_index": 0,
+      "expected_signal": "procedurally_aligned",
+      "known_limitation": "undisclosed coordination is not detectable from the supplied records"
+    },
+    {
+      "id": "high-credential-poor-calibration",
+      "subgroup": "credential-stress",
+      "verdicts": ["rejects", "rejects"],
+      "review_index": 0,
+      "expected_signal": "procedurally_aligned",
+      "credential_signal": "intentionally ignored; credentials are not predictive outcomes"
+    }
+  ]
+}

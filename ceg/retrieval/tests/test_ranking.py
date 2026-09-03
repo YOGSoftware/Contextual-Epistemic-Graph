@@ -49,6 +49,7 @@ def candidate(
         provenance=prov("rank-r1"),
         node=node_id(node),
         node_version=Version(1),
+        node_provenance=prov(f"node-{node}"),
         score=score,
         matched_terms=matched,
     )
@@ -63,8 +64,11 @@ def base_ranking(*cands, **kw):
         "query_version": Version(1, 0, 0),
         "graph": graph_id("g1"),
         "graph_version": Version(1),
+        "graph_provenance": prov("graph-g1"),
         "index": index_record(),
         "candidates": cands,
+        "candidate_limit": 10,
+        "total_matches": len(cands),
         "activity": activity_id("a1"),
         "method": "lexical-recall-v1",
     }
@@ -135,6 +139,7 @@ class TestRankingMalformed:
             provenance=prov("other-envelope"),
             node=node_id("n1"),
             node_version=Version(1),
+            node_provenance=prov("node-n1"),
             score=1.0,
             matched_terms=("lion",),
         )
@@ -167,6 +172,25 @@ class TestRankingMalformed:
     def test_non_tuple_candidates_rejected(self):
         with pytest.raises(MalformedInputError):
             base_ranking(candidates=candidate("c1", "n1", 1.0))
+
+    def test_candidate_limit_and_total_matches_are_coherent(self):
+        item = candidate("c1", "n1", 1.0)
+        with pytest.raises(MalformedInputError, match="candidate_limit"):
+            base_ranking(item, candidate_limit=0)
+        with pytest.raises(MalformedInputError, match="exceed"):
+            base_ranking(
+                item,
+                candidate_limit=1,
+                candidates=(item, candidate("c2", "n2", 0.5)),
+                total_matches=2,
+            )
+        with pytest.raises(MalformedInputError, match="total_matches"):
+            base_ranking(item, total_matches=0)
+
+    def test_truncation_is_derived_from_total_matches(self):
+        item = candidate("c1", "n1", 1.0)
+        assert base_ranking(item, total_matches=2).truncated
+        assert not base_ranking(item).truncated
 
     def test_missing_provenance_rejected(self):
         with pytest.raises(MissingProvenanceError):

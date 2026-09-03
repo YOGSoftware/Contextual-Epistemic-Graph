@@ -12,12 +12,9 @@ retrieval result as proof of novelty would silently turn absence of evidence
 into an epistemic verdict.
 
 The local contract allows context, reasoning, retrieval, and ontology inputs.
-The current retrieval `Ranking` pins graph-node revisions but not the node's
-claim entity revision; resolving that mapping requires the graph revision,
-which novelty is not allowed to import. The current reasoning coordinator
-preserves heterogeneous results but deliberately does not synthesize a
-cross-method novelty relation. This ADR does not invent lossy adapters for
-either boundary.
+ADR 0021 now defines the lossless, version-pinned adapter for retrieval-derived
+prior sets. The exact/context classifier in this ADR remains unchanged and does
+not synthesize a cross-method novelty relation.
 
 ## Decision
 
@@ -52,6 +49,12 @@ is bounded.
 `NoveltyAssessmentRepository` is a technology-neutral append/exact/history
 port. Novelty imports no storage adapter. Benchmark tooling remains external to
 production.
+
+Retrieval-derived callers use ADR 0021's `select_priors` followed by
+`assess_selected_novelty`. The complete selection is embedded in the
+assessment. Truncated retrieval always overrides the retained pairwise signal
+with `ABSTAIN`; explicit caller-supplied priors continue to use
+`assess_novelty` and carry `prior_selection=None`.
 
 `NoveltyActivity.context_provenance` is required from callers. This is a
 pre-release correction made by the completed-module audit: an earlier draft
@@ -88,9 +91,10 @@ No shared identity, persistence, or upstream production contract changes. Core
 
 ## Benchmark evidence
 
-The checksum-pinned CC0 `ceg-novelty-classification` v1.0.0 corpus has ten
-curated cases. Contract conformance is 10/10 with zero preservation failures.
-Among nine semantic cases, coverage is 4/9, abstention 5/9, selective accuracy
+The checksum-pinned CC0 `ceg-novelty-classification` v1.1.0 corpus has thirteen
+curated cases, including complete, truncated, and empty retrieval selections.
+Contract conformance is 13/13 with zero preservation failures. Among twelve
+semantic cases, coverage is 5/12, abstention 7/12, selective accuracy
 on resolved/reference-labeled cases is 1.0, and false `NOVEL_CLAIM` count is
 zero. These are structural fixtures, not population estimates. Calibration is
 not applicable because the baseline emits no confidence or probability.

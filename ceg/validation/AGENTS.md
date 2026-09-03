@@ -26,11 +26,12 @@ Expose commands/queries and immutable results for these objects; carry method/sc
 
 ## Inputs
 
-Versioned values from: novelty, evidence, provenance, reasoning.
+Canonical identifiers, versions, errors, and provenance references from core;
+versioned values from novelty, evidence, provenance, and reasoning.
 
 ## Outputs
 
-Auditable, versioned results consumed by: reputation, economics.
+Auditable, versioned results consumed by: reputation, economics, and governance.
 
 ## Invariants
 
@@ -38,7 +39,7 @@ Preserve identity, context, uncertainty, and provenance; never equate confidence
 
 ## Dependencies
 
-Allowed upstream: novelty, evidence, provenance, reasoning.
+Allowed upstream: core foundations, novelty, evidence, provenance, reasoning.
 
 ## Forbidden Dependencies
 
@@ -82,5 +83,7 @@ Algorithm/backend choice, thresholds, aggregation, and performance tradeoffs rem
 
 ## Cross-Module Contracts
 
-Consumes only novelty, evidence, provenance, reasoning; serves reputation, economics. Contract changes require an impact note before code changes. Read docs/MODULE_MAP.md and linked design docs first.
-
+Consumes core foundations plus novelty, evidence, provenance, and reasoning;
+serves reputation, economics, and governance. Contract changes require an
+impact note before code changes. Read docs/MODULE_MAP.md and linked design docs
+first.

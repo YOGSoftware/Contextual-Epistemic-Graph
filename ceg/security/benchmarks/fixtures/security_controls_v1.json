@@ -1,0 +1,16 @@
+{
+  "dataset": "ceg-security-controls",
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "seed": 25001,
+  "annotation_provenance": "CEG synthetic structural cases derived from docs/SECURITY.md and ADR 0025; outcomes are contract labels, not empirical security-effectiveness labels.",
+  "scenarios": [
+    {"id": "evidence-presence", "subgroup": "control-state"},
+    {"id": "declared-not-evidenced", "subgroup": "control-state"},
+    {"id": "complete-gap", "subgroup": "abstention"},
+    {"id": "incomplete-unknown", "subgroup": "abstention"},
+    {"id": "exact-revision", "subgroup": "versioning"},
+    {"id": "authorization-denial", "subgroup": "authorization"},
+    {"id": "tampered-replay", "subgroup": "adversarial"}
+  ]
+}

@@ -36,7 +36,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 
-from core import Id, IdKind, MalformedInputError, ResourceLimitError
+from core import Id, IdKind, MalformedInputError, ResourceLimitError, Version
 from graph import Graph
 
 from .candidate import Candidate
@@ -123,6 +123,8 @@ def _candidate_id(
     graph: Graph,
     query: Query,
     node: Id,
+    entity: Id | None,
+    entity_version: Version | None,
     matched: tuple[str, ...],
 ) -> Id:
     # Binds the activity, graph/query revisions, the recalled node, and its
@@ -134,7 +136,8 @@ def _candidate_id(
             f"{activity.id.kind.value}:{activity.id.value}@{activity.version}\x1f"
             f"{graph.id.kind.value}:{graph.id.value}@{graph.version}\x1f"
             f"{query.id.kind.value}:{query.id.value}@{query.version}\x1f"
-            f"{node.kind.value}:{node.value}\x1f{matched_sorted}"
+            f"{node.kind.value}:{node.value}\x1f{entity!r}@{entity_version!r}\x1f"
+            f"{matched_sorted}"
         ).encode()
     ).hexdigest()
     hint = activity.id.value[:128]
@@ -191,6 +194,10 @@ def retrieve(
         raise MalformedInputError(
             "retrieval activity provenance must be distinct from input provenance"
         )
+    if any(activity.provenance == node.provenance for node in graph.nodes):
+        raise MalformedInputError(
+            "retrieval activity provenance must be distinct from node provenance"
+        )
 
     norm_terms = list(dict.fromkeys(_normalize_term(t) for t in query.terms))
 
@@ -216,6 +223,7 @@ def retrieve(
         version=activity.version,
         provenance=activity.provenance,
         timestamp=activity.timestamp,
+        uncertainty=activity.uncertainty,
     )
 
     # Recall: a node is a candidate iff it matches at least one query term.
@@ -227,14 +235,26 @@ def retrieve(
         score = len(matched) / len(norm_terms)
         candidates.append(
             Candidate(
-                id=_candidate_id(activity, graph, query, node.id, matched),
+                id=_candidate_id(
+                    activity,
+                    graph,
+                    query,
+                    node.id,
+                    node.entity,
+                    node.entity_version,
+                    matched,
+                ),
                 node=node.id,
                 node_version=node.version,
+                node_provenance=node.provenance,
                 score=score,
                 matched_terms=matched,
+                entity=node.entity,
+                entity_version=node.entity_version,
                 version=activity.version,
                 provenance=activity.provenance,
                 timestamp=activity.timestamp,
+                uncertainty=activity.uncertainty,
             )
         )
 
@@ -252,11 +272,15 @@ def retrieve(
         query_version=query.version,
         graph=graph.id,
         graph_version=graph.version,
+        graph_provenance=graph.provenance,
         index=index,
         candidates=bounded,
+        candidate_limit=query.max_candidates,
+        total_matches=len(candidates),
         activity=activity.id,
         method=activity.method,
         version=activity.version,
         provenance=activity.provenance,
         timestamp=activity.timestamp,
+        uncertainty=activity.uncertainty,
     )
