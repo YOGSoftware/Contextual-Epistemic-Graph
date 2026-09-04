@@ -1,6 +1,15 @@
-# Executable Design Examples
+# Example and Fixture Catalog
 
-Each row is a future fixture; all evidence includes provenance.
+The executable public-API journeys are indexed in
+[`examples/README.md`](../examples/README.md). Their versioned CC0 teaching
+fixture, `examples/data/contextual_mechanics.json`, currently covers exact
+duplicates, derived claims, missing context, frame differences, approximation,
+opposing same-context assertions, support/weakening, copied sources, and
+revision history.
+
+The broader rows below are a design catalog. Rows not present in that teaching
+fixture remain benchmark/fixture opportunities, not implemented examples. All
+implemented evidence records include provenance.
 
 | Case / input | Context and evidence | Expected representation/classification | Why / owners |
 |---|---|---|---|
@@ -21,4 +30,8 @@ Each row is a future fixture; all evidence includes provenance.
 | copied vs independent evidence | three reports copy one source vs three independent methods | dependence graph vs independent support | avoid double count [DONG-ETAL-2009] |
 | fabricated evidence | forged paper/metadata | quarantined artifact, rejected validation, audit event | security+provenance |
 
-Fixture fields: input claims, structured contexts, evidence/source graph, expected nodes/edges, allowed classifications, rationale, owners, and uncertainty. Unknown is a valid expected result.
+Fixture fields include dataset ID/version/license, input claims, structured
+contexts, evidence/source graph, exact dependencies, allowed classifications,
+rationale, owners, and uncertainty. Unknown is a valid expected result. The
+small workbench JSON schema is documented in
+[`RESEARCHER_HANDBOOK.md`](RESEARCHER_HANDBOOK.md).

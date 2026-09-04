@@ -1,5 +1,18 @@
 # Security Threat Model
 
+The security package implements typed threat/control/evidence records,
+exact-revision references, authorization transitions, replay defenses, and
+explicit abstention. The storage package implements role authorization and
+safe explicit codecs. These are library contracts and tested baselines, not a
+claim that a deployment is secure.
+
+The local CEG workbench bounds text, query breadth, fixture size, and reasoning
+steps; separates operation provenance; pins claim/source revisions; and uses an
+allowlisted durable codec. It does not authenticate users or expose a network
+transport. A production application must supply identity, least-privilege
+policy, encryption/key management, backups, audit monitoring, privacy/retention
+controls, incident response, and transport hardening.
+
 | Class | Asset / attacker / attack | Impact | Detection | Mitigation | Residual risk |
 |---|---|---|---|---|---|
 | Infrastructure | credentials/data; outsider; injection or secret theft | compromise | audit/anomaly logs | least privilege, validation, encryption, rotation | zero-days/insiders |

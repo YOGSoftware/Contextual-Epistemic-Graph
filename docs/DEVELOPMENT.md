@@ -1,5 +1,19 @@
 # Development Guide
 
+## Source-checkout setup
+
+Researchers and application developers can create an offline environment with:
+
+~~~text
+python3 scripts/bootstrap.py --venv .venv
+.venv/bin/python examples/01_quickstart.py
+~~~
+
+Use --dev to install the pinned pytest, mypy, and Ruff versions in
+requirements-dev.txt. The bootstrap exposes the separately owned module source
+directories; it does not replace module packaging or the authoritative verifier
+below.
+
 The repository contains bounded implementations for the modules listed below;
 the remaining modules are specification-only. Record exact setup commands in
 the chosen package manager and do not fabricate commands for unfinished work.
@@ -72,3 +86,16 @@ Governance's manual-ratification proposal, ballot, decision, policy, and appeal
 route boundary is documented in `ceg/governance/BENCHMARK_REPORT.md`; no vote,
 credential, reputation, or wealth input automatically establishes truth,
 adoption, protocol mutation, or treasury execution.
+
+## Researcher-workbench and documentation checks
+
+The repository-wide verifier also runs tests/ux, type-checks and lints the
+ceg.CEG facade/fixture loader, and checks all executable examples. For a focused
+loop in a bootstrapped environment:
+
+~~~text
+.venv/bin/python -m pytest tests/ux
+~~~
+
+Do not merge a public snippet that is not represented by an executable example
+or smoke test.

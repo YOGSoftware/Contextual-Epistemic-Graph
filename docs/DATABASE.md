@@ -1,5 +1,22 @@
 # Persistence Architecture
 
+## Implemented baseline
+
+The storage package implements in-memory and SQLite repository adapters,
+immutable record histories, exact/latest queries, stale-version policy,
+transactions and rollback, snapshots, authorization, provenance-bearing
+migrations, and explicit versioned codecs. ADR 0012 defines revision histories;
+ADR 0014 defines payload/snapshot semantics.
+
+The researcher workbench uses SQLiteRepositoryAdapter when given a path and
+registers every nested domain dataclass/enum with ExplicitDomainJsonCodec. The
+codec does not load import paths from stored bytes. Claim updates append exact
+versions, and reopening the database restores contexts, evidence, copied-source
+links, dependencies, and provenance.
+
+This baseline is for local research. It does not select or implement a
+production multi-user database service.
+
 Persistence follows domain requirements: stable IDs, typed relations, transactions, immutable evidence blobs, temporal versions, provenance events, graph traversal, lexical/vector candidate search, retention, access control, and reproducible snapshots.
 
 **CEG decision:** domain modules define repository ports; storage adapters map them to technology. API DTOs, domain objects, and persistence records remain distinct.

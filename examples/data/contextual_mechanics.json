@@ -1,0 +1,221 @@
+{
+  "metadata": {
+    "id": "ceg-contextual-mechanics",
+    "version": "1.0.0",
+    "license": "CC0-1.0",
+    "description": "A synthetic teaching fixture for context, duplication, derivation, contradiction, source dependence, and epistemic revision.",
+    "coverage": [
+      "duplicate claims",
+      "derived claims",
+      "missing context",
+      "reference-frame differences",
+      "approximation",
+      "contradiction",
+      "support and weakening evidence",
+      "source dependence",
+      "epistemic revision"
+    ]
+  },
+  "entities": [
+    {"id": "earth", "label": "Earth"},
+    {"id": "sun", "label": "Sun"},
+    {"id": "mercury", "label": "Mercury"}
+  ],
+  "claims": [
+    {
+      "handle": "newtonian-macro",
+      "id": "newtonian-macro",
+      "subject": "Newtonian mechanics",
+      "predicate": "predicts motion accurately for",
+      "object": "macroscopic low-velocity systems",
+      "context": {
+        "label": "classical macroscopic regime",
+        "dimensions": {
+          "reference frame": "approximately inertial",
+          "scale": "macroscopic",
+          "velocity regime": "low relative to light",
+          "approximation": "classical limit"
+        },
+        "definitions": {
+          "reference frame": "Coordinate system relative to which motion is described.",
+          "scale": "Characteristic physical size of the system under study.",
+          "velocity regime": "Velocity range relative to the speed of light.",
+          "approximation": "Declared model simplification and its applicability regime."
+        }
+      },
+      "evidence": [
+        {
+          "handle": "pendulum-original",
+          "source": "synthetic:pendulum-laboratory-log",
+          "observation": "Pendulum periods agreed with the classical prediction within the stated measurement resolution.",
+          "direction": "support"
+        },
+        {
+          "handle": "pendulum-copy",
+          "source": "synthetic:pendulum-secondary-summary",
+          "observation": "A secondary summary repeated the same pendulum measurements.",
+          "direction": "support",
+          "copies": "pendulum-original"
+        },
+        {
+          "handle": "mercury-residual",
+          "source": "synthetic:mercury-precession-table",
+          "observation": "A residual perihelion precession remained outside the classical prediction.",
+          "direction": "weaken"
+        }
+      ]
+    },
+    {
+      "handle": "newtonian-duplicate",
+      "id": "newtonian-duplicate",
+      "subject": "Newtonian mechanics",
+      "predicate": "predicts motion accurately for",
+      "object": "macroscopic low-velocity systems",
+      "context": {
+        "label": "duplicate classical regime description",
+        "dimensions": {
+          "reference frame": "approximately inertial",
+          "scale": "macroscopic",
+          "velocity regime": "low relative to light",
+          "approximation": "classical limit"
+        },
+        "definitions": {
+          "reference frame": "Coordinate system relative to which motion is described.",
+          "scale": "Characteristic physical size of the system under study.",
+          "velocity regime": "Velocity range relative to the speed of light.",
+          "approximation": "Declared model simplification and its applicability regime."
+        }
+      }
+    },
+    {
+      "handle": "missing-context",
+      "id": "newtonian-unqualified",
+      "subject": "Newtonian mechanics",
+      "predicate": "is",
+      "object": "correct"
+    },
+    {
+      "handle": "heliocentric",
+      "id": "earth-orbits-sun",
+      "subject": "Earth",
+      "predicate": "orbits",
+      "object": "Sun",
+      "context": {
+        "label": "heliocentric coordinates",
+        "dimensions": {"reference frame": "heliocentric"},
+        "definitions": {"reference frame": "Coordinate system relative to which motion is described."}
+      },
+      "evidence": [
+        {
+          "handle": "planetary-series",
+          "source": "synthetic:planetary-position-series",
+          "observation": "The recorded positions follow a heliocentric orbital model under this coordinate choice.",
+          "direction": "support"
+        }
+      ]
+    },
+    {
+      "handle": "geocentric-frame",
+      "id": "sun-orbits-earth-frame",
+      "subject": "Sun",
+      "predicate": "orbits",
+      "object": "Earth",
+      "context": {
+        "label": "Earth-fixed coordinates",
+        "dimensions": {"reference frame": "Earth-fixed rotating"},
+        "definitions": {"reference frame": "Coordinate system relative to which motion is described."}
+      }
+    },
+    {
+      "handle": "relativistic-correction",
+      "id": "relativistic-correction",
+      "subject": "Relativistic dynamics",
+      "predicate": "supplies corrections beyond",
+      "object": "the classical approximation",
+      "context": {
+        "label": "high-velocity or precision regime",
+        "dimensions": {
+          "velocity regime": "relativistic or high precision",
+          "approximation": "post-classical correction"
+        },
+        "definitions": {
+          "velocity regime": "Velocity range relative to the speed of light.",
+          "approximation": "Declared model simplification and its applicability regime."
+        }
+      },
+      "depends_on": ["newtonian-macro"]
+    },
+    {
+      "handle": "universal-exactness",
+      "id": "newtonian-universal-exactness",
+      "subject": "Newtonian mechanics",
+      "predicate": "is exactly valid in",
+      "object": "every physical regime",
+      "context": {
+        "label": "universal quantification",
+        "dimensions": {"scope": "all physical regimes"},
+        "definitions": {"scope": "The population or regime over which the claim quantifies."}
+      },
+      "evidence": [
+        {
+          "handle": "relativistic-deviation",
+          "source": "synthetic:relativistic-deviation-results",
+          "observation": "Observed outcomes in a relativistic regime differed from the classical prediction.",
+          "direction": "weaken"
+        }
+      ]
+    },
+    {
+      "handle": "not-universal-exactness",
+      "id": "newtonian-not-universal-exactness",
+      "subject": "Newtonian mechanics",
+      "predicate": "is not exactly valid in",
+      "object": "every physical regime",
+      "context": {
+        "label": "universal quantification",
+        "dimensions": {"scope": "all physical regimes"},
+        "definitions": {"scope": "The population or regime over which the claim quantifies."}
+      },
+      "evidence": [
+        {
+          "handle": "relativistic-counterexample",
+          "source": "synthetic:relativistic-counterexample",
+          "observation": "A relativistic-regime outcome differed from the exact classical prediction.",
+          "direction": "support"
+        }
+      ]
+    },
+    {
+      "handle": "epistemic-revision",
+      "id": "mercury-model-assessment",
+      "subject": "The classical Mercury model",
+      "predicate": "accounts for",
+      "object": "the measured perihelion precession",
+      "context": {
+        "label": "precision orbital observation",
+        "dimensions": {
+          "reference frame": "heliocentric",
+          "precision": "arcsecond-scale residual analysis"
+        },
+        "definitions": {
+          "reference frame": "Coordinate system relative to which motion is described.",
+          "precision": "Resolution at which prediction and observation are compared."
+        }
+      },
+      "evidence": [
+        {
+          "handle": "coarse-mercury-fit",
+          "source": "synthetic:coarse-mercury-fit",
+          "observation": "At coarse resolution the classical trajectory matched the observations.",
+          "direction": "support"
+        },
+        {
+          "handle": "precise-mercury-residual",
+          "source": "synthetic:precise-mercury-residual",
+          "observation": "At finer resolution a persistent residual remained.",
+          "direction": "weaken"
+        }
+      ]
+    }
+  ]
+}

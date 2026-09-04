@@ -1,9 +1,62 @@
-# CEG Documentation
+# CEG documentation
 
-CEG is in specification phase: these documents define research questions and module contracts, not a finished truth engine.
+Use this index by goal. The project has implemented Python modules; documents
+that describe future phases are design targets, not claims of current behavior.
 
-**Researchers:** [Vision](VISION.md) → [Contextual Epistemic Graph](CONTEXTUAL_EPISTEMIC_GRAPH.md) → [Knowledge Graph](KNOWLEDGE_GRAPH.md) → [Math](MATH.md) → [Papers](PAPERS.md) → [Open Problems](OPEN_PROBLEMS.md). Specialized tracks: [Validation](VALIDATION.md), [Reputation](REPUTATION.md), [Economics](ECONOMICS.md), and [AI](AI_ARCHITECTURE.md).
+## I want to use CEG
 
-**Developers:** root README → [Module Map](MODULE_MAP.md) → [Development](DEVELOPMENT.md) → [Database](DATABASE.md), [API](API.md), and [Security](SECURITY.md) → the target module’s `AGENTS.md` → implementation.
+- [Quickstart](QUICKSTART.md) — setup, first claim, query, persistence, errors.
+- [Researcher Handbook](RESEARCHER_HANDBOOK.md) — research workflows and how to
+  interpret results without overstating them.
+- [Developer Handbook](DEVELOPER_HANDBOOK.md) — architecture, extension points,
+  tests, type/lint gates, security, and debugging.
+- [Executable examples](../examples/README.md) — seven network-free journeys.
+- [User Experience Audit](USER_EXPERIENCE_AUDIT.md) — verified acceptance
+  journeys, remaining friction, and usability status.
 
-Design documents: [Vision](VISION.md), [Roadmap](ROADMAP.md), [CEG model](CONTEXTUAL_EPISTEMIC_GRAPH.md), [graph](KNOWLEDGE_GRAPH.md), [math](MATH.md), [examples](EXAMPLES.md), [validation](VALIDATION.md), [reputation](REPUTATION.md), [AI](AI_ARCHITECTURE.md), [economics](ECONOMICS.md), [KnowledgeFi](KNOWLEDGEFI.md), [tokenomics](TOKENOMICS.md), [governance](GOVERNANCE.md), [database](DATABASE.md), [API](API.md), [security](SECURITY.md), [development](DEVELOPMENT.md), [papers](PAPERS.md), [references](REFERENCES.md).
+## I want to conduct research
+
+- [Researcher Handbook](RESEARCHER_HANDBOOK.md) → [papers](PAPERS.md) →
+  [open problems](OPEN_PROBLEMS.md)
+- [Shared benchmarks](../benchmarks/) and [research workspace](../research/)
+
+## I want to implement CEG
+
+- [Developer Handbook](DEVELOPER_HANDBOOK.md) → [module map](MODULE_MAP.md) →
+  [development guide](DEVELOPMENT.md)
+- Then read the AGENTS.md and IMPLEMENTATION_REPORT.md in the module you own.
+- [Development](DEVELOPMENT.md) includes repository-wide verification and contribution
+  workflow.
+- [API](API.md) — transport-neutral API contract and local workbench surface.
+- [Database](DATABASE.md) — storage, codecs, revision history, and migrations.
+- [Security](SECURITY.md) — trust boundaries and deployment obligations.
+- [AI Architecture](AI_ARCHITECTURE.md) — machine proposals and human gates.
+- [Mathematical foundations](MATH.md) and [examples](EXAMPLES.md).
+
+## I want to understand the theory
+
+- [Vision](VISION.md) →
+  [Contextual Epistemic Graph](CONTEXTUAL_EPISTEMIC_GRAPH.md) →
+  [Knowledge Graph](KNOWLEDGE_GRAPH.md) → [mathematics](MATH.md) →
+  [papers](PAPERS.md)
+
+## Research model and institutional designs
+
+- [Contextual Epistemic Graph](CONTEXTUAL_EPISTEMIC_GRAPH.md)
+- [Knowledge Graph](KNOWLEDGE_GRAPH.md)
+- [Validation](VALIDATION.md), [reputation](REPUTATION.md), and
+  [governance](GOVERNANCE.md)
+- [Economics](ECONOMICS.md), [KnowledgeFi](KNOWLEDGEFI.md), and
+  [tokenomics](TOKENOMICS.md) — proposals and research questions, not deployed
+  financial systems.
+- [Papers](PAPERS.md) and [references](REFERENCES.md)
+
+## Planning and review
+
+- [Vision](VISION.md), [roadmap](ROADMAP.md), and
+  [open problems](OPEN_PROBLEMS.md)
+- [Architecture decision records](adr/)
+- [Latest module integration audit](audits/MODULE_INTEGRATION_AUDIT.md)
+
+When code and prose disagree, tests and accepted ADRs identify the implemented
+contract; file documentation drift as a defect.
