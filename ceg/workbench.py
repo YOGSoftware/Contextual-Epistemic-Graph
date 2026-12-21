@@ -7,8 +7,9 @@ domain types or infer truth from retrieval, evidence counts, or consensus.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import InitVar, dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
@@ -415,35 +416,56 @@ class CEG:
     _counter: int = field(init=False, repr=False, default=0)
     _closed: bool = field(init=False, repr=False, default=False)
 
-    def __post_init__(self) -> None:
+    _adapter: InitVar[SQLiteRepositoryAdapter | None] = None
+
+    @staticmethod
+    def _open_database(database: str | Path) -> SQLiteRepositoryAdapter:
+        policy = RoleAuthorizationPolicy(
+            {
+                "researcher": frozenset(
+                    {
+                        StorageAction.READ,
+                        StorageAction.APPEND,
+                        StorageAction.SNAPSHOT,
+                        StorageAction.MIGRATE,
+                        StorageAction.ROLLBACK,
+                    }
+                )
+            }
+        )
+        return SQLiteRepositoryAdapter(
+            database,
+            principal=Principal("ceg-researcher", ("researcher",)),
+            authorization=policy,
+            codecs=CodecRegistry(_workbench_codec()),
+        )
+
+    @classmethod
+    @contextmanager
+    def atomic(
+        cls, database: str | Path, *, provenance_label: str
+    ) -> Iterator[tuple[CEG, SQLiteRepositoryAdapter]]:
+        """Load after acquiring the write lock. Discard session state on exit."""
+        with cls._open_database(database) as store, store.transaction():
+            graph = cls(database, provenance_label, _adapter=store)
+            try:
+                yield graph, store
+            finally:
+                graph._closed = True
+
+    def __post_init__(self, _adapter: SQLiteRepositoryAdapter | None) -> None:
         self.provenance_label = _text(self.provenance_label, "provenance_label")
         self._lineage = InMemoryLineageStore()
         self._claims = {}
         self._entities = {}
         self._properties = {}
         self._reasoning = {}
-        if self.database is None:
+        if _adapter is not None:
+            self._store = _adapter
+        elif self.database is None:
             self._store = InMemoryRepositoryAdapter()
         else:
-            policy = RoleAuthorizationPolicy(
-                {
-                    "researcher": frozenset(
-                        {
-                            StorageAction.READ,
-                            StorageAction.APPEND,
-                            StorageAction.SNAPSHOT,
-                            StorageAction.MIGRATE,
-                            StorageAction.ROLLBACK,
-                        }
-                    )
-                }
-            )
-            self._store = SQLiteRepositoryAdapter(
-                self.database,
-                principal=Principal("ceg-researcher", ("researcher",)),
-                authorization=policy,
-                codecs=CodecRegistry(_workbench_codec()),
-            )
+            self._store = self._open_database(self.database)
         self._load()
 
     def __enter__(self) -> CEG:  # noqa: PYI034 -- Python 3.10 has no typing.Self
@@ -467,7 +489,25 @@ class CEG:
 
     def _load(self) -> None:
         records = self._store.records()
+        # Nested contexts and evidence consume serials without adding rows.
+        # Recover their high-water mark too, including incomplete operations.
         self._counter = len(records)
+
+        def observe(identity: Id) -> None:
+            match = re.search(r"-([0-9]{6,12})$", identity.value)
+            if match:
+                self._counter = max(self._counter, int(match[1]))
+
+        for record in records:
+            observe(record.id)
+            if isinstance(record.payload, ResearchClaim):
+                if record.payload.context:
+                    observe(record.payload.context.id)
+                for bundle in record.payload.evidence:
+                    observe(bundle.evidence.id)
+                    observe(bundle.observation.id)
+                    observe(bundle.observation.artifact)
+
         anchors = [
             cast(ProvenanceAnchor, item.payload)
             for item in records
@@ -563,6 +603,13 @@ class CEG:
         self._lineage.append_anchor(anchor)
         self._persist_anchor(anchor)
         return anchor
+
+    def record_activity(self, label: str) -> ProvenanceRef:
+        """Append an application activity under this session's lineage root."""
+        self._require_open()
+        return ProvenanceRef(
+            self._activity_anchor("application", _text(label, "activity")).id
+        )
 
     @staticmethod
     def _coerce_claim_id(value: ResearchClaim | Id | str) -> Id:

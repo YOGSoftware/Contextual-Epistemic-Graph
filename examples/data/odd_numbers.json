@@ -1,0 +1,13 @@
+{
+  "topic": "mathematics",
+  "kind": "explanation",
+  "subject": "The sum of the first n positive odd integers",
+  "predicate": "equals",
+  "object": "n squared",
+  "context": "Positive integers n, starting at 1.",
+  "source": "CEG workshop, square grid construction, version 1",
+  "observation": "Adding 1, 3, 5 and 7 dots makes successive squares with 1, 4, 9 and 16 dots.",
+  "direction": "support",
+  "limitations": "Four examples alone cannot prove the statement for every n. Explain the next border.",
+  "model": ""
+}

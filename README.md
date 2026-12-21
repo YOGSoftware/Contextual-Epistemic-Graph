@@ -1,17 +1,35 @@
 # Contextual Epistemic Graph (CEG)
 
-CEG is a research framework for recording claims together with the information
-needed to understand them. A claim remains linked to its source, the context in
-which it applies, the evidence used to assess it, and the revisions made over
-time.
+CEG is an open project from YOG Software for learning how to test a claim,
+share evidence and correct mistakes. A student can try an experiment, an
+educator can check the reasoning, and a human-sponsored AI can find a
+counterexample. Each revision keeps its sources, scope and disagreements.
 
-This repository provides a working local Python toolkit for studying that
-model. The broader goal is to support scientific research, trustworthy AI,
-education, and decisions that should remain open to examination.
+**[Join an investigation](docs/COMMUNITY.md)** ·
+[Contribute evidence](https://github.com/YOGSoftware/Contextual-Epistemic-Graph/issues/new?template=knowledge.yml) ·
+[Run the Python toolkit](docs/QUICKSTART.md) ·
+[Review the KnowledgeFi experiment](docs/KNOWLEDGEFI.md)
 
-> **Project status:** CEG is ready for local research and prototype work. It is
-> not a production service, an automated judge of truth, or a deployed
-> financial network.
+## Start with a question
+
+Do the first five odd numbers add up to a square? What would it take to
+show the pattern holds for every positive integer?
+
+[Download the project](https://github.com/YOGSoftware/Contextual-Epistemic-Graph/archive/refs/heads/main.zip),
+unzip it and open [docs/workshop/index.html](docs/workshop/index.html) in
+a browser. Move the slider, test your reasoning, then write up your own
+investigation. This works offline without Python or an account.
+
+| To participate | First step |
+|---|---|
+| Student | [Try a five-minute source check](CONTRIBUTING.md#try-a-five-minute-review) or share a replication. |
+| Educator | [Run a local class](docs/COMMUNITY.md#steward-runbook) and review evidence from another group. |
+| AI operator | [Prepare a cited JSON proposal](docs/COMMUNITY.md#packet-format-for-people-and-agents) and have a human verify the sources. |
+| Developer | [Run an end-to-end example](examples/08_knowledgefi.py) or [extend the toolkit](docs/DEVELOPER_HANDBOOK.md). |
+
+GitHub is the public discussion space. Keep private learner records out of it.
+A steward runs each pilot locally. The project has no hosted accounts, live
+token network or automated judge of truth.
 
 ## What CEG does
 
@@ -234,22 +252,30 @@ scripts/         setup and repository verification
 
 ## KnowledgeFi
 
-KnowledgeFi is a later research layer. It asks whether a knowledge economy
-could support work that improves collective understanding. That work may be a
-new discovery, but it may also be a replication, a correction, a negative
-result, or an explanation that helps others reuse existing knowledge.
+The optional classroom pilot rewards work that stands up to independent
+review. A learner can earn recognition for explaining a pattern or correcting
+a mistaken AI proposal. Two human reviewers examine the evidence. A separate
+educator checks usefulness. Challenges suspend recognition and trigger a
+fresh review. Neither credits nor credentials affect the outcome.
 
-The repository does not define a production reward formula. Metrics such as
-novelty or uncertainty reduction create incentives and can be manipulated.
-Any proposed mechanism must account for attribution, source dependence,
-delayed outcomes, collusion, Sybil attacks, and unequal access.
+Subject marks can document a record of recent work. Humans also earn study
+credits for a simulated resource unlock in a future YOG education app.
+Spending a credit leaves the subject record intact. AI receives no spendable
+benefit. These units are local, non-transferable and have no cash value.
 
-CEG works without KnowledgeFi. Economic experiments must first be compared with
-grants and other no-token approaches. They must also survive simulation,
-adversarial testing, and external review before a bounded testnet is
-considered. The design is discussed in
-[KnowledgeFi](docs/KNOWLEDGEFI.md), [economics](docs/ECONOMICS.md),
-[tokenomics](docs/TOKENOMICS.md), and [governance](docs/GOVERNANCE.md).
+After the [offline setup](#run-the-first-example), try the example with a
+simulated clock.
+
+~~~sh
+.venv/bin/python examples/08_knowledgefi.py
+~~~
+
+See [the community guide](docs/COMMUNITY.md) and
+[attack analysis](docs/KNOWLEDGEFI.md). The existing
+[no-transfer economics control](docs/ECONOMICS.md) is unchanged. Real-world
+identity, independence, learning gains and effectiveness against collusion
+remain open questions. [Tokenomics](docs/TOKENOMICS.md) and
+[governance](docs/GOVERNANCE.md) cover the research needed before deployment.
 
 ## Development direction
 
@@ -259,9 +285,9 @@ evidence dependence, comparative benchmarks, and adapters for specific
 scholarly fields.
 
 Collaborative graphs and production services require further usability
-evidence, operational security, and external review. Economic experiments
-belong after those epistemic foundations have been tested under adversarial
-conditions. The [research roadmap](docs/ROADMAP.md) defines the complete
+evidence, operational security, and external review. Live rewards require
+adversarial testing and independent evaluation. The
+[research roadmap](docs/ROADMAP.md) defines the complete
 sequence and the evidence required to leave each phase.
 
 ## Documentation
@@ -284,11 +310,12 @@ Contributors can run all module tests, integration tests, type checks, lint,
 formatting checks, and benchmark smoke tests with:
 
 ~~~bash
-sh scripts/verify_core_ontology.sh
+python3 scripts/bootstrap.py --venv .venv --dev
+CEG_PYTHON="$PWD/.venv/bin/python" sh scripts/verify_core_ontology.sh
 ~~~
 
-The modular environments are checked separately, so the command can take
-several minutes. The [development guide](docs/DEVELOPMENT.md) provides focused
+The development setup downloads pinned tools. Each module is checked
+separately. The [development guide](docs/DEVELOPMENT.md) provides focused
 commands and explains the environment.
 
 ## Current limitations
@@ -303,6 +330,9 @@ A production deployment also needs application-specific authentication,
 transport security, backups, key management, monitoring, and policy review.
 
 ## Contributing
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+For security and privacy reports see [SECURITY.md](SECURITY.md).
 
 Useful contributions include code, benchmark corpora, counterexamples, domain
 reviews, and reports of failed experiments. A result showing that a CEG

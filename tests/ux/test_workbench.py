@@ -197,3 +197,22 @@ def test_fixture_validation_precedes_workbench_writes(tmp_path: Path) -> None:
         with pytest.raises(DatasetFormatError, match="unknown direction"):
             ceg.load_dataset(malformed)
         assert ceg.claims() == ()
+
+
+def test_reopen_recovers_nested_ids_and_atomic_rollback(tmp_path: Path) -> None:
+    database = tmp_path / "serials.sqlite3"
+    with CEG(database) as graph:
+        graph.submit_claim(subject="a", predicate="is", object="b", claim_id="topic")
+        graph.add_context("topic", {"scope": "fixture"})
+        for i in range(3):
+            graph.add_evidence("topic", source=str(i), observation="result")
+    with (
+        pytest.raises(RuntimeError, match="rollback"),
+        CEG.atomic(database, provenance_label="study") as (graph, _),
+    ):
+        graph.add_evidence("topic", source="extra", observation="discard")
+        raise RuntimeError("rollback")
+    with CEG(database) as graph:
+        assert len(graph.get_claim("topic").evidence) == 3
+        graph.add_evidence("topic", source="extra", observation="saved")
+        assert len({b.evidence.id for b in graph.get_claim("topic").evidence}) == 4

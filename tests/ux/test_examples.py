@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[2]
-EXAMPLES = tuple(sorted((ROOT / "examples").glob("0[1-7]_*.py")))
+EXAMPLES = tuple(sorted((ROOT / "examples").glob("0[1-8]_*.py")))
 
 
 @pytest.mark.parametrize("example", EXAMPLES, ids=lambda path: path.name)

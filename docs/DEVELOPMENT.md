@@ -38,7 +38,13 @@ type, lint, and format gates from the repository root with:
 sh scripts/verify_core_ontology.sh
 ```
 
-The runner uses each module's existing local virtual environment (`models`,
+For a single bootstrapped development environment, use
+`CEG_PYTHON="$PWD/.venv/bin/python" sh scripts/verify_core_ontology.sh`.
+This is the CI path. Use an absolute interpreter path because the script
+changes directories. It includes the community CLI, panel replay, KnowledgeFi
+scenarios and classroom example.
+
+By default the runner uses each module's existing local virtual environment (`models`,
 `graph`, `storage`, `reasoning`, `retrieval`, `novelty`, `validation`,
 `reputation`, `ai`, `api`, `security`, `economics`, and `governance` reuse the
 compatible `context` environment), runs the eighteen-module integration contract plus

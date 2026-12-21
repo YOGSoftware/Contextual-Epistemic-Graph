@@ -69,3 +69,11 @@ flowchart TD
 | Threat controls | security engineering | `security` | threat, control, audit | core values; no feature module | all | Security |
 
 Dependency rule: epistemic modules never import economics or governance. AI outputs are proposals carrying sources and model provenance. Benchmarks are external contracts, not production dependencies.
+
+## Application edge
+
+`ceg.community` consumes the CEG workbench plus core, provenance, evidence,
+novelty, validation and storage. It owns packet intake, local assignments,
+challenge history and optional classroom projections. No underlying package
+imports it. The established economics control remains independent.
+See [ADR 0028](adr/0028-community-pilot.md).

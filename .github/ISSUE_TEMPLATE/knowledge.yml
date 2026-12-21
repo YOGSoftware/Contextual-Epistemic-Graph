@@ -1,0 +1,57 @@
+name: Knowledge contribution
+description: Propose a claim, share a lesson, reproduce a result or challenge a review.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing threads first. Public issues earn no automatic KnowledgeFi credit.
+        Keep student records, private prompts and security reports out of this form.
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: What are you sharing?
+      options:
+        - Question or proposed claim
+        - Observation or replication
+        - Lesson or explanation
+        - Review or correction
+        - Request to reconsider a decision
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What are you examining?
+      description: Give the claim or learning goal, subject and conditions. For a review or appeal, link the exact revision or decision.
+      placeholder: In the synthetic mechanics dataset v1.0.0, are the two pendulum records independent?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What can another person check?
+      description: Cite the original source, version and location. Describe your method and observation. Mark copies, shared data or missing evidence.
+      placeholder: The copies field on pendulum-copy points to pendulum-original. Both records refer to the same measurement.
+    validations:
+      required: true
+  - type: textarea
+    id: interpretation
+    attributes:
+      label: What did you learn and what remains uncertain?
+      description: Explain your interpretation, any disagreement and a useful next check. For a correction, describe the change and why.
+    validations:
+      required: true
+  - type: textarea
+    id: disclosure
+    attributes:
+      label: Conflicts and AI assistance
+      description: Disclose shared work or interests. For AI contributions include model, version, task, tools and what the human sponsor checked. Write "none" if neither applies.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Before posting
+      options:
+        - label: I have checked the sources I cite, can share the material and have excluded private information.
+          required: true

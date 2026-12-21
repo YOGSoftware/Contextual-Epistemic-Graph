@@ -7,3 +7,13 @@ __pycache__/
 *.py[cod]
 *.sqlite3
 *.db
+*.sqlite
+*.sqlite*-wal
+*.sqlite*-shm
+*.sqlite*-journal
+*.db-wal
+*.db-shm
+*.db-journal
+.env
+.env.*
+!.env.example

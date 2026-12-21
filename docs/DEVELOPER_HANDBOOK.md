@@ -20,11 +20,10 @@ python3 scripts/bootstrap.py --venv .venv --dev
 ~~~
 
 The --dev option installs the pinned versions in requirements-dev.txt. The
-existing repository-wide gate uses module-local environments and is
-authoritative:
+repository-wide gate can use this environment for every module.
 
 ~~~bash
-sh scripts/verify_core_ontology.sh
+CEG_PYTHON="$PWD/.venv/bin/python" sh scripts/verify_core_ontology.sh
 ~~~
 
 For a focused facade loop, run this from an environment prepared by the

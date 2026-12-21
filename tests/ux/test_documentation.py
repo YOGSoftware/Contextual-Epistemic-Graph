@@ -17,7 +17,7 @@ def test_required_user_documents_and_journeys_are_linked() -> None:
     for document in required:
         assert document.is_file()
         assert document.name in readme or document.name in docs_index
-    for example in sorted((ROOT / "examples").glob("0[1-7]_*.py")):
+    for example in sorted((ROOT / "examples").glob("0[1-8]_*.py")):
         assert example.name in (ROOT / "examples" / "README.md").read_text(
             encoding="utf-8"
         )

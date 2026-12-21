@@ -26,3 +26,12 @@ Threat reviews identify trust boundary, asset, attacker capability, abuse case, 
 Security tests include authorization matrices, injection/property tests, malicious files, prompt-injection corpora, provenance tampering, collusion simulations, compromised reviewer accounts, replay/idempotency, backup restoration, and incident drills.
 
 See [AI](AI_ARCHITECTURE.md), [Validation](VALIDATION.md), and [Tokenomics](TOKENOMICS.md).
+
+## Community pilot boundary
+
+The [local steward workflow](COMMUNITY.md) assumes the operator verifies all
+actors and groups. Only the data-only packet may cross from a contributor
+into the tool. The CLI, journal, timestamps and issuer must remain private
+and trusted. This application has no network login or tamper-resistant
+external witness. Do not serve its commands directly to participants.
+See [attack analysis](KNOWLEDGEFI.md) and [private reporting](../SECURITY.md).

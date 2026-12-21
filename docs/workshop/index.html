@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Odd numbers and squares · CEG open workshop</title>
+  <style>
+    :root {
+      --paper: #fcfbf5;
+      --ink: #202526;
+      --soft: #515956;
+      --rule: #c9cec5;
+      --blue: #2249bc;
+      --rust: #b5401e;
+      --serif: Georgia, "Times New Roman", serif;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box }
+    html { scroll-padding-top: 22px }
+    body {
+      margin: auto;
+      width: min(1120px, 90%);
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.55 system-ui, sans-serif;
+    }
+    [hidden] { display: none !important }
+    a { color: var(--blue); text-underline-offset: .22em }
+    a:hover { text-decoration-thickness: 2px }
+    button, input, select, textarea { color: inherit; font: inherit }
+    button, summary, select, input[type="range"] { cursor: pointer }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px }
+    h1, h2, p, figure { margin: 0 }
+    h1, h2 { font: 400 clamp(36px, 4vw, 52px)/1.05 var(--serif); letter-spacing: -.04em; text-wrap: balance }
+    h1 { font-size: clamp(44px, 5.45vw, 73px); line-height: 1.03; margin-bottom: 22px }
+    em { color: var(--blue); white-space: nowrap }
+    i { font: italic 1.12em var(--serif) }
+    p + p { margin-top: .8em }
+    .label {
+      font: 600 12px/1.5 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      color: var(--blue);
+      margin-bottom: 18px;
+    }
+    .label b { padding-right: 14px; margin-right: 12px; border-right: 1px solid currentColor }
+    header, nav, .brand, .line, .actions, .legend, footer { display: flex; align-items: center; gap: 16px }
+    header, footer { justify-content: space-between; padding: 22px 0; border-bottom: 1px solid var(--ink) }
+    nav, .brand, footer { font-size: 15px }
+    nav { gap: clamp(16px, 3.2vw, 36px) }
+    header a { color: inherit; text-decoration: none }
+    header a:hover { color: var(--blue); text-decoration: underline }
+    .brand { gap: 10px }
+    .brand strong { font-size: 25px; letter-spacing: -.07em }
+    .brand span { padding-left: 12px; border-left: 1px solid var(--rule); color: var(--soft) }
+    .skip { position: fixed; top: -100px; padding: 10px; background: white; z-index: 1 }
+    .skip:focus { top: 10px }
+    section, .quiz {
+      display: grid;
+      grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+      gap: clamp(36px, 7vw, 92px);
+      border-bottom: 1px solid var(--ink);
+      padding-block: clamp(42px, 5vw, 70px);
+    }
+    #investigate { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center }
+    .intro { max-width: 45ch; font-size: clamp(18px, 1.55vw, 21px); color: var(--soft) }
+    .measure { margin-top: 36px; max-width: 430px }
+    .measure label { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600 }
+    .measure output { color: var(--blue); font: italic 26px var(--serif) }
+    .line { margin-block: 10px 22px }
+    #terms { width: 100%; min-width: 0; height: 42px; margin: 0; accent-color: var(--blue) }
+    .step {
+      flex: none;
+      width: 44px; height: 44px;
+      border: 1px solid var(--ink);
+      border-radius: 50%;
+      background: transparent;
+      font: 24px/1 system-ui, sans-serif;
+    }
+    .step:disabled { opacity: .35; cursor: default }
+    .next { font-size: 16px; font-weight: 600 }
+    figure {
+      text-align: center;
+      padding: 20px clamp(14px, 2vw, 30px) 24px;
+      background-color: #eff1fa;
+      background-image: linear-gradient(#244bbb0e 1px, transparent 1px), linear-gradient(90deg, #244bbb0e 1px, transparent 1px);
+      background-size: 20px 20px;
+      background-position: center;
+    }
+    .plate { color: #405084; display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 11px }
+    #square { width: 100%; max-width: 430px; display: block; margin: auto }
+    #square text { fill: var(--blue); font: italic 23px var(--serif) }
+    #equation { font: 400 clamp(20px, 2.35vw, 31px)/1.35 var(--serif); padding: 10px 0 14px; text-wrap: balance }
+    #equation b { color: var(--rust) }
+    .legend { justify-content: center; font-size: 14px; flex-wrap: wrap; gap: 6px 22px; color: #35416a }
+    .legend span { display: flex; align-items: center; gap: 7px }
+    .legend span::before { content: ""; width: 12px; height: 12px; background: var(--blue); border-radius: 100% }
+    .legend span + span::before { background: transparent; border: 4px solid var(--rust); width: 5px; height: 5px }
+    .quiz { border-bottom-color: var(--ink); padding-block: 42px }
+    .quiz h2 { font-size: clamp(34px, 3.4vw, 44px) }
+    .choices { display: grid; gap: 10px }
+    .choices button {
+      text-align: left;
+      padding: 13px 16px;
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      border: 1px solid var(--rule);
+      background: transparent;
+    }
+    .choices button span { font: 600 14px var(--mono); color: var(--blue) }
+    .choices button:hover, .step:enabled:hover, .action:hover { background: #e9edfc; border-color: var(--blue) }
+    .choices [aria-pressed="true"] { background: #e9edfc; border-color: var(--blue) }
+    #feedback { border-left: 3px solid var(--blue); margin-top: 16px; padding-left: 14px }
+    #feedback:empty { display: none }
+    details { margin-top: 20px }
+    summary { color: var(--blue); font-weight: 600 }
+    details p { margin-top: 12px }
+    .aside p, .aside .hint { max-width: 38ch; margin-top: 20px }
+    .hint, .status, .field-hint { color: var(--soft); font-size: 15px; font-weight: normal }
+    .aside { align-self: start }
+    .switch { display: inline-flex; margin-top: 26px; border: 1px solid var(--ink) }
+    .switch button { font-size: 15px; background: transparent; padding: 12px 16px; border: 0 }
+    .switch [aria-pressed="true"] { background: var(--ink); color: var(--paper) }
+    .switch button:hover { text-decoration: underline }
+    fieldset { padding: 0; margin: 0 0 24px; border: 0; min-width: 0 }
+    legend { font: 28px/1.2 var(--serif); letter-spacing: -.02em; padding: 0 0 16px }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px }
+    .wide { grid-column: 1 / -1 }
+    .fields label { display: block; font-weight: 600; font-size: 15px; min-width: 0 }
+    .field-hint { display: block; font-size: 14px; margin-top: 4px }
+    .fields input, .fields textarea, select, #json {
+      display: block;
+      width: 100%; margin: 6px 0 0;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid #89918a;
+      border-radius: 3px;
+      font-weight: 400; font-size: 16px;
+      min-height: 48px;
+    }
+    textarea { resize: vertical }
+    .fields :user-invalid { border-color: var(--rust) }
+    #json { font: 14px/1.5 var(--mono); color: #313a55 }
+    .actions { flex-wrap: wrap; margin-top: 18px; gap: 10px }
+    .action {
+      font-weight: 600;
+      font-size: 16px;
+      padding: 12px 20px;
+      background: transparent;
+      border: 1px solid var(--blue);
+      color: var(--blue);
+      text-decoration: none;
+      display: inline-block;
+    }
+    .primary { color: white; background: var(--blue) }
+    .primary:hover { background: #18348a }
+    .status { margin-top: 10px; color: var(--blue) }
+    .notes h3 { font-size: 18px; margin: 0 0 6px }
+    .notes p + h3 { margin-top: 26px }
+    .notes p, .aside p, footer { color: var(--soft) }
+    footer { border: 0; padding-bottom: 36px }
+    @media (max-width: 900px) {
+      section, .quiz { gap: 34px }
+      .brand span { display: none }
+      .aside .switch { display: flex; width: fit-content }
+      .switch button { padding-inline: 12px }
+    }
+    @media (max-width: 760px) {
+      body { width: min(90%, 560px); font-size: 16px }
+      header { padding-block: 14px }
+      header, nav { gap: 14px; font-size: 14px }
+      .brand { gap: 6px }
+      .brand strong { font-size: 21px }
+      section, #investigate, .quiz { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 36px }
+      h1 { font-size: clamp(46px, 11vw, 64px); margin-bottom: 14px }
+      .next { display: none }
+      .measure { margin-top: 20px; max-width: none }
+      .line { margin-bottom: 0 }
+      #square { max-width: 350px }
+      #equation { font-size: clamp(19px, 5.3vw, 26px) }
+      .aside p, .aside .hint { max-width: none; margin-top: 14px }
+      .switch { margin-top: 18px }
+      .label { margin-bottom: 12px }
+      .plate { margin-bottom: 0 }
+      footer { flex-wrap: wrap }
+    }
+    @media (max-width: 470px) {
+      .fields { grid-template-columns: minmax(0, 1fr) }
+      .legend { font-size: 13px; gap: 10px }
+      .action { padding-inline: 14px }
+    }
+    @media (max-width: 355px) {
+      nav { gap: 10px; font-size: 13px }
+      .brand svg { display: none }
+    }
+  </style>
+</head>
+<body>
+  <a href="#investigate" class="skip">Skip to the investigation</a>
+  <header id="top">
+    <a class="brand" href="#top" aria-label="CEG open workshop, back to top">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 6H26L6 26V6M6 26H26" fill="none" stroke="#2249bc" stroke-width="2"/>
+        <g fill="#2249bc"><circle cx="6" cy="6" r="5"/><circle cx="26" cy="6" r="5"/><circle cx="6" cy="26" r="5"/></g>
+        <circle cx="26" cy="26" r="4" stroke="#b5401e" stroke-width="3" fill="none"/>
+      </svg>
+      <strong>CEG</strong><span>Open workshop</span>
+    </a>
+    <nav aria-label="Workshop">
+      <a href="#investigate">Investigate</a>
+      <a href="#draft">Draft</a>
+      <a href="#review">Review</a>
+    </nav>
+  </header>
+
+  <noscript>Enable JavaScript for the experiment and JSON editor. You can also use the <a href="../COMMUNITY.md">community guide</a> directly.</noscript>
+  <main>
+    <section id="investigate" aria-labelledby="headline">
+      <div>
+        <div class="label"><b>01</b>Mathematics</div>
+        <h1 id="headline">Can odd numbers make <em>a square?</em></h1>
+        <p class="intro">The first <i>n</i> positive odd numbers add up to <i>n</i>². Does this always work? Change <i>n</i> and count the new dots.</p>
+        <div class="measure">
+          <label for="terms">Number of terms <output id="n" for="terms">n = 5</output></label>
+          <div class="line">
+            <button id="less" class="step" type="button" aria-label="Remove one term">−</button>
+            <input id="terms" type="range" min="1" max="9" step="1" value="5">
+            <button id="more" class="step" type="button" aria-label="Add one term">+</button>
+          </div>
+        </div>
+        <a class="next" href="#check">Check the evidence ↓</a>
+      </div>
+
+      <figure>
+        <div class="label plate"><span>Fig. 01</span> Dot model</div>
+        <svg id="square" role="img" aria-labelledby="description" viewBox="0 0 400 344">
+          <title id="description">A square of dots</title>
+          <path d="M55 40V21H145 M255 21H345V40" fill="none" stroke="#2249bc" stroke-width="1.25"/>
+          <text id="width" text-anchor="middle" x="200" y="28"></text>
+          <g id="dots"></g>
+        </svg>
+        <figcaption>
+          <div id="equation" aria-live="polite" aria-atomic="true"></div>
+          <div class="legend"><span id="base"></span><span id="edge"></span></div>
+        </figcaption>
+      </figure>
+    </section>
+
+    <div id="check" class="quiz" role="group" aria-labelledby="question">
+      <div>
+        <div class="label">Evidence check</div>
+        <h2 id="question">What can you conclude from the cases you tried?</h2>
+      </div>
+      <div>
+        <div class="choices">
+          <button data-answer="all" aria-pressed="false"><span>A</span>The examples prove the rule for every positive integer.</button>
+          <button data-answer="sample" aria-pressed="false"><span>B</span>The rule holds for the values I tested.</button>
+          <button data-answer="source" aria-pressed="false"><span>C</span>Each slider setting gives me an independent source.</button>
+        </div>
+        <p id="feedback" role="status"></p>
+        <details>
+          <summary>Can we prove it for every <i>n</i>?</summary>
+          <p>Start with one dot, a 1 × 1 square. To grow any square of side <i>n</i> to side <i>n</i> + 1, add a row of <i>n</i> dots, a column of <i>n</i> dots and one corner. That takes 2<i>n</i> + 1 dots, exactly the next odd number.</p>
+          <p>Repeating that step builds every positive whole-number square. The general argument covers values beyond the slider.</p>
+        </details>
+      </div>
+    </div>
+
+    <section id="draft" aria-labelledby="draft-heading">
+      <div class="aside">
+        <div class="label"><b>02</b>Contribution</div>
+        <h2 id="draft-heading">Write up your findings.</h2>
+        <p>Edit the example or investigate a question in another subject. Include enough detail for someone else to repeat your check.</p>
+        <div role="group" aria-label="Choose a draft" class="switch">
+          <button type="button" id="example" aria-pressed="true">Square example</button>
+          <button type="button" id="own" aria-pressed="false">My own claim</button>
+        </div>
+        <p class="hint" id="draft-status" role="status"></p>
+        <p class="hint">Both drafts stay on this page until you reload or leave. Download your work to keep it. Leave out names, student records and private data.</p>
+      </div>
+
+      <form id="editor" autocomplete="off">
+        <fieldset>
+          <legend>Claim</legend>
+          <div class="fields">
+            <label>Topic
+              <input name="topic" required maxlength="48" pattern="[a-z][a-z0-9\-]{0,47}" autocapitalize="none" spellcheck="false" aria-describedby="topic-hint">
+              <span class="field-hint" id="topic-hint">Start with a lowercase letter. Use only a–z, digits and hyphens, as in earth-science.</span>
+            </label>
+            <label>Contribution
+              <select name="kind">
+                <option value="discovery">Discovery</option>
+                <option value="replication">Replication</option>
+                <option value="correction">Correction</option>
+                <option value="explanation">Explanation</option>
+              </select>
+            </label>
+            <label class="wide">Subject
+              <input name="subject" required maxlength="500" placeholder="What are you studying?">
+            </label>
+            <label>Relationship
+              <input name="predicate" required maxlength="500" placeholder="e.g. increases">
+            </label>
+            <label>Object
+              <input name="object" required maxlength="500" placeholder="What does it relate to?">
+            </label>
+            <label class="wide">Context
+              <textarea name="context" required rows="2" maxlength="500" placeholder="Under what conditions does the claim apply?"></textarea>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Evidence</legend>
+          <div class="fields">
+            <label class="wide">Original source
+              <input name="source" required maxlength="500" placeholder="A citation, dataset version or reproducible procedure">
+            </label>
+            <label class="wide">Observation
+              <textarea name="observation" required rows="3" maxlength="500" placeholder="What did you actually see or measure?"></textarea>
+            </label>
+            <label class="wide">Limitations
+              <textarea name="limitations" required rows="2" maxlength="500" placeholder="What remains uncertain or untested?"></textarea>
+            </label>
+            <label>Effect on the claim
+              <select name="direction">
+                <option value="support">Supports</option>
+                <option value="weaken">Weakens</option>
+                <option value="neutral">Neutral</option>
+              </select>
+            </label>
+            <label>Proposal by
+              <select id="origin">
+                <option value="human">Human</option>
+                <option value="ai">AI with human sponsor</option>
+              </select>
+            </label>
+            <label class="wide" id="model-label" hidden>AI model and exact version
+              <input name="model" maxlength="500" disabled placeholder="Include both name and version">
+              <span class="field-hint">A human sponsor must check the sources and share the proposal. Keep prompts and private details out.</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <p class="hint">Use one line per field, up to 500 characters. Exporting a draft sends nothing and earns no credits.</p>
+        <details id="preview">
+          <summary>Preview JSON</summary>
+          <textarea id="json" readonly rows="12" aria-label="Contribution JSON"></textarea>
+        </details>
+        <div class="actions">
+          <button id="download" class="action primary" type="button">Download JSON ↓</button>
+          <button id="copy" class="action" type="button">Copy JSON</button>
+        </div>
+        <div id="result" class="status" role="status"></div>
+      </form>
+    </section>
+
+    <section id="review" aria-labelledby="review-heading">
+      <div class="aside">
+        <div class="label"><b>03</b>Review</div>
+        <h2 id="review-heading">Put the work to the test.</h2>
+        <p>Share your own evidence when you’re ready. Keep the sample for practice. For class projects, ask your teacher how to share safely.</p>
+        <p><a href="../COMMUNITY.md" target="_blank" rel="noopener">Read the community guide ↗</a></p>
+      </div>
+      <div class="notes">
+        <h3>Invite independent checks</h3>
+        <p>A person can open a public GitHub issue, answer the questions and include the JSON for discussion. Two independent human reviewers check the evidence in the pilot. Reviewers should disclose conflicts, repeat the work and explain any disagreement.</p>
+        <h3>Challenge a finding</h3>
+        <p>Identify the exact revision and the evidence or review step in question. Bring a counterexample, a better source or a reason to repeat the review. A challenge can suspend recognition and a fresh review can reverse it.</p>
+        <h3>How KnowledgeFi works</h3>
+        <p>A separate human checks the value of the work. People and AI can build subject-specific records. Only people can use study credits, intended for future learning resources. Pilot credits have no cash value and give no extra weight in a review.</p>
+        <p><a class="action" href="https://github.com/YOGSoftware/Contextual-Epistemic-Graph/issues/new/choose" target="_blank" rel="noopener noreferrer">Choose a GitHub issue template ↗</a></p>
+      </div>
+    </section>
+  </main>
+  <footer><span>Contextual Epistemic Graph</span><a href="#top">Back to top ↑</a></footer>
+  <script>
+    "use strict";
+
+    const byId = id => document.getElementById(id);
+    const terms = byId("terms");
+    const editor = byId("editor");
+    const origin = byId("origin");
+    const fields = Array.from(editor.querySelectorAll("[name]"));
+    const drafts = { example: null, own: null };
+    let current = "example";
+
+    function experiment(n) {
+      const odd = Array.from({ length: n }, (_, i) => 2 * i + 1);
+      const total = odd.reduce((sum, value) => sum + value, 0);
+      return { n, odd, total, edge: odd[n - 1] };
+    }
+
+    function sample({ n, odd, total }) {
+      return {
+        topic: "mathematics",
+        kind: "explanation",
+        subject: "The sum of the first n positive odd integers",
+        predicate: "equals",
+        object: "n squared",
+        context: "Positive integer n, starting with 1 and adding consecutive odd numbers in ascending order.",
+        source: "CEG open workshop, Odd numbers and squares, figure 1. Set the number of terms to " + n + ".",
+        observation: "For n = " + n + ", " + odd.join(" + ") + " = " + total +
+          ". The diagram shows " + total + (n === 1 ? " dot" : " dots") + " in a " + n + " by " + n + " square.",
+        limitations: "This calculation checks a single value of n. A proof needs a step that works for any n.",
+        direction: "support",
+        model: ""
+      };
+    }
+
+    function draw({ n, odd, total, edge }) {
+      byId("n").value = "n = " + n;
+      byId("less").disabled = n === 1;
+      byId("more").disabled = n === 9;
+      byId("width").textContent = n + " across";
+      byId("description").textContent = n + " rows of " + n + " dots. The new edge includes " +
+        edge + (edge === 1 ? " dot." : " dots.");
+      const dots = byId("dots");
+      dots.replaceChildren();
+      const step = 290 / n;
+      for (let row = 0; row < n; row++) {
+        for (let col = 0; col < n; col++) {
+          const added = row === n - 1 || col === n - 1;
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("cx", 55 + step * (col + 0.5));
+          dot.setAttribute("cy", 43 + step * (row + 0.5));
+          dot.setAttribute("r", step * (added ? 0.245 : 0.375));
+          dot.setAttribute("fill", added ? "none" : "var(--blue)");
+          if (added) {
+            dot.setAttribute("stroke", "var(--rust)");
+            dot.setAttribute("stroke-width", step * 0.26);
+          }
+          dots.append(dot);
+        }
+      }
+      const last = document.createElement("b");
+      last.textContent = edge;
+      byId("equation").replaceChildren(
+        n === 1 ? "" : odd.slice(0, -1).join(" + ") + " + ", last, " = " + total + " = " + n + "²"
+      );
+      byId("base").textContent = (total - edge) + " carried over";
+      byId("edge").textContent = edge + " added";
+    }
+
+    const feedback = {
+      all: "Try again. Even if all nine cases work, what rules out a failure at the tenth? Open the argument below for the missing step.",
+      sample: "Exactly. You have evidence for the values you checked. See below for how to extend the argument to every positive integer.",
+      source: "Try again. Every setting uses the same drawing and calculation. A second person could check the result with a separate method."
+    };
+    const answers = document.querySelectorAll("[data-answer]");
+    for (const button of answers) {
+      button.addEventListener("click", () => {
+        for (const choice of answers) choice.setAttribute("aria-pressed", choice === button);
+        byId("feedback").textContent = feedback[button.dataset.answer];
+      });
+    }
+
+    function readFields() {
+      return Object.fromEntries(fields.map(field => [field.name, field.value]));
+    }
+
+    // Only named contribution fields enter the export. The origin toggle is local UI state.
+    function contribution() {
+      const data = readFields();
+      for (const field of fields) {
+        if (field.disabled) {
+          data[field.name] = "";
+          continue;
+        }
+        const raw = data[field.name];
+        const value = raw.trim();
+        let error = "";
+        if (!value) error = "Enter a value for this field.";
+        else if (/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/u.test(raw)) error = "Use one line with printable characters and ordinary spaces.";
+        else if (value.length > 500) error = "Use 500 characters or fewer.";
+        else if (field.name === "source" && /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?\/*$/i.test(value.normalize("NFKC"))) {
+          error = "Include the original source identifier.";
+        }
+        else if (field.name === "topic" && !/^[a-z][a-z0-9-]{0,47}$/.test(value)) {
+          error = "Use 1 to 48 lowercase letters, digits or hyphens. Start with a letter.";
+        }
+        field.setCustomValidity(error);
+        data[field.name] = value;
+      }
+      return editor.checkValidity() ? data : null;
+    }
+
+    function preview() {
+      const record = contribution();
+      byId("json").value = record ? JSON.stringify(record, null, 2) : "Complete all fields to preview your JSON.";
+      byId("result").textContent = "";
+      return record;
+    }
+
+    function describeDraft() {
+      byId("draft-status").textContent = current === "own" ? "Your separate draft can cover any topic." :
+        drafts.example ? "Your edits are preserved. The slider no longer changes this draft." :
+        "This example follows the slider until you edit it.";
+    }
+
+    function setOrigin() {
+      const ai = origin.value === "ai";
+      byId("model-label").hidden = !ai;
+      editor.elements.namedItem("model").disabled = !ai;
+      editor.elements.namedItem("model").required = ai;
+    }
+
+    function showDraft(key) {
+      current = key;
+      for (const id of Object.keys(drafts)) byId(id).setAttribute("aria-pressed", key === id);
+      const draft = drafts[key];
+      const values = draft ? draft.data :
+        key === "example" ? sample(experiment(terms.valueAsNumber)) : { kind: "discovery", direction: "neutral" };
+      for (const field of fields) field.value = values[field.name] || "";
+      origin.value = draft ? draft.origin : "human";
+      setOrigin();
+      describeDraft();
+      preview();
+    }
+
+    for (const id of Object.keys(drafts)) byId(id).addEventListener("click", () => showDraft(id));
+    editor.addEventListener("submit", event => event.preventDefault());
+    editor.addEventListener("input", () => {
+      setOrigin();
+      drafts[current] = { data: readFields(), origin: origin.value };
+      describeDraft();
+      preview();
+    });
+
+    async function exportDraft(copy) {
+      const record = preview();
+      if (!record) {
+        editor.reportValidity();
+        return;
+      }
+      const text = byId("json").value;
+      const result = byId("result");
+      if (copy) {
+        try {
+          await navigator.clipboard.writeText(text);
+          result.textContent = "JSON copied to your clipboard.";
+        } catch {
+          byId("preview").open = true;
+          byId("json").focus();
+          byId("json").select();
+          result.textContent = "Clipboard unavailable. Use your device’s Copy command on the selected text.";
+        }
+        return;
+      }
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(new Blob([text + "\n"], { type: "application/json" }));
+      link.href = url;
+      link.download = "ceg-" + record.topic + ".json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      result.textContent = "Download requested for " + link.download + ".";
+    }
+    byId("copy").addEventListener("click", () => exportDraft(true));
+    byId("download").addEventListener("click", () => exportDraft(false));
+
+    function update() {
+      draw(experiment(terms.valueAsNumber));
+      if (current === "example" && !drafts.example) showDraft(current);
+    }
+    terms.addEventListener("input", update);
+    byId("less").addEventListener("click", () => { terms.stepDown(); update(); });
+    byId("more").addEventListener("click", () => { terms.stepUp(); update(); });
+    update();
+  </script>
+</body>
+</html>

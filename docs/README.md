@@ -3,6 +3,12 @@
 Use this index by goal. The project has implemented Python modules; documents
 that describe future phases are design targets, not claims of current behavior.
 
+## I want to participate
+
+- [Community guide](COMMUNITY.md) and [offline workshop](workshop/index.html)
+- [Contributing](../CONTRIBUTING.md), [community expectations](../CODE_OF_CONDUCT.md) and [private reporting](../SECURITY.md)
+- [KnowledgeFi classroom pilot, controls and limits](KNOWLEDGEFI.md)
+
 ## I want to use CEG
 
 - [Quickstart](QUICKSTART.md) — setup, first claim, query, persistence, errors.
@@ -10,7 +16,7 @@ that describe future phases are design targets, not claims of current behavior.
   interpret results without overstating them.
 - [Developer Handbook](DEVELOPER_HANDBOOK.md) — architecture, extension points,
   tests, type/lint gates, security, and debugging.
-- [Executable examples](../examples/README.md) — seven network-free journeys.
+- [Executable examples](../examples/README.md) — eight network-free journeys.
 - [User Experience Audit](USER_EXPERIENCE_AUDIT.md) — verified acceptance
   journeys, remaining friction, and usability status.
 
